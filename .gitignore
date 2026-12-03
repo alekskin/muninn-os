@@ -1,0 +1,11 @@
+build/
+*.o
+*.elf
+*.bin
+*.img1
+*.log
+# Proprietary firmware / per-device data never goes in git
+fw/
+
+# Local-only working material (references, tools, notes). Never commit.
+/internal-docs/
