@@ -65,3 +65,7 @@ Prefer images that reboot themselves on failure.
 ## Working with git
 
 - Do not add yourself as commit author and don't reference yourself in commit message or description
+- Never reference task numbers (e.g. `M0-1`) in commit messages: the plan is private, so the
+  numbers mean nothing in the public history.
+- Keep commit messages short and concise: a summary line, plus at most a few lines of body when
+  really needed.
