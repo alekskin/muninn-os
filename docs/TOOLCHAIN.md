@@ -15,10 +15,15 @@
   test object (from Odin's runtime).
 - Freestanding Odin has no OS underneath. We provide the entry point, the stack, any allocator,
   and the `context`. Use `proc "c"` for anything called from assembly or interrupts.
+- **No inline assembly on our target** [verified 2026-12-04, `dev-2026-10`]: Odin's `asm`
+  templates work only on amd64, arm64 and riscv64. `freestanding_arm32` fails with "asm templates
+  are currently only supported on ..."; the older string-based `asm` syntax is gone. So every
+  instruction Odin can't express goes in a `.S` file, as a small procedure Odin calls.
 - Assembly (`.S`, assembled with `arm-none-eabi-gcc -c`) only for: exception vectors, IRQ/abort
   entry stubs, the context switch, CP15 (MMU/cache) maintenance, and the clock switch that must
   run from IRAM.
 - Debugging: the system `gdb` supports ARM (`gdb build/kernel.elf -ex 'target remote :1234'`).
+- The real build is `./build.sh` (outputs in `build/`); it documents every flag.
 
 ## Images
 - **Emulator:** an ELF with its own load addresses and entry point.

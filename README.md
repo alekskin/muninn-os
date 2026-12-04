@@ -29,6 +29,9 @@ storage → audio → USB.
 | `docs/HARDWARE.md` | What we know about the hardware: memory map, peripherals, boot chain |
 | `docs/TOOLCHAIN.md` | Odin cross-compilation and image formats |
 | `AGENTS.md` | Working rules for AI agents in this repo |
+| `build.sh` | Builds the kernel into `build/` (ELF, raw binary, disassembly, linker map) |
+| `kernel/` | The kernel: Odin package plus the assembly entry `start.S` |
+| `link/` | Linker scripts (memory layout) |
 | `LICENSE` | GPL-3.0 licence text |
 
 ## Licence

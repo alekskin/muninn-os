@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * kernel.ld: where every piece of the kernel goes in memory.
+ *
+ * One layout for both targets: the image runs from SDRAM at 0x08000800.
+ *  - Device (tethered DFU): the loader puts our image at 0x08000000 behind a
+ *    0x800-byte IMG1 header and jumps to 0x08000800.
+ *  - Emulator: loads the ELF at these same addresses and starts at _start.
+ *
+ * Layout, low to high addresses:
+ *   .text    code (_start first), then the vector table
+ *   .rodata  constants
+ *   .data    initialised globals (already in place: load address == run address)
+ *   .bss     zero-initialised globals (start.S clears them)
+ *   .stack   the boot/kernel stack; SP starts at __stack_top
+ */
+
+ENTRY(_start)
+
+MEMORY
+{
+    /* 64 MB SDRAM at 0x08000000; the first 0x800 bytes are the IMG1 header. */
+    SDRAM (rwx) : ORIGIN = 0x08000800, LENGTH = 64M - 0x800
+}
+
+STACK_SIZE = 16K;
+
+SECTIONS
+{
+    .text : {
+        KEEP(*(.text.start))      /* must be first: execution starts here */
+        *(.text .text.*)
+        KEEP(*(.text.vectors))
+    } > SDRAM
+
+    .rodata : ALIGN(4) {
+        *(.rodata .rodata.*)
+    } > SDRAM
+
+    .data : ALIGN(4) {
+        *(.data .data.*)
+    } > SDRAM
+
+    /* NOLOAD: takes address space but no bytes in the image file. */
+    .bss (NOLOAD) : ALIGN(4) {
+        __bss_start = .;
+        *(.bss .bss.* COMMON)
+        . = ALIGN(4);
+        __bss_end = .;
+    } > SDRAM
+
+    /* The AAPCS requires SP to be 8-byte aligned at every public call. */
+    .stack (NOLOAD) : ALIGN(8) {
+        __stack_bottom = .;
+        . += STACK_SIZE;
+        __stack_top = .;
+    } > SDRAM
+
+    /* Everything after the stack is free SDRAM (a future heap / page frames). */
+    __free_memory_start = .;
+
+    /*
+     * Stack-unwinding tables. Odin has no exceptions and we don't unwind
+     * through the kernel, so drop them to keep the image small.
+     */
+    /DISCARD/ : {
+        *(.ARM.exidx .ARM.exidx.* .ARM.extab .ARM.extab.*)
+    }
+}
