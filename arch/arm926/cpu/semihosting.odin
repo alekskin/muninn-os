@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-package kernel
-
-// Emulator only. Device builds pass -define:SEMIHOSTING=false.
-SEMIHOSTING :: #config(SEMIHOSTING, true)
+package cpu
 
 SYS_WRITE0                   :: 0x04
 SYS_EXIT_EXTENDED            :: 0x20

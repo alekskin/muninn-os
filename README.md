@@ -31,8 +31,10 @@ storage → audio → USB.
 | `AGENTS.md` | Working rules for AI agents in this repo |
 | `build.sh` | Builds the kernel into `build/` (ELF, raw binary, disassembly, linker map) |
 | `run.sh` | Builds and runs the kernel in the emulator, showing its debug output |
-| `kernel/` | The kernel: Odin package plus the assembly entry `start.S` |
-| `link/` | Linker scripts (memory layout) |
+| `kernel/` | Common kernel code; uses only the interfaces below |
+| `arch/arm926/` | CPU-specific code (ARM926EJ-S): boot entry, exception vectors, semihosting |
+| `platform/s5l8702/` | Chip-specific code (S5L8702): the `hal` interface, memory layout |
+| `docs/PORTING.md` | The interfaces a CPU or platform implementation must provide |
 | `LICENSE` | GPL-3.0 licence text |
 
 ## Licence

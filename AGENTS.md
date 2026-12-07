@@ -34,6 +34,21 @@ Implement hardware facts (addresses, register meanings, init sequences) in our o
 
 - Every milestone must be demonstrable, in the emulator first, then on the device.
 
+## Code structure
+
+- **Keep common code separate from platform-specific code.** Platform-specific details live
+  behind small interfaces: the CPU architecture (modes, exception entry, caches/MMU), the chip
+  (register addresses, timers, clocks, reset), the board (what is wired where), and
+  emulator-only facilities (semihosting).
+- Common code (kernel core, logging, UI, ...) only calls those interfaces. It never touches
+  registers, CPU instructions or platform constants directly.
+- A new chip or target should mean writing a new implementation of the interfaces, not
+  editing common code.
+- **Don't over-abstract.** Some duplication is better than a bad abstraction. Add an interface
+  or a layer only for a difference that exists (or is certain soon), not for one that might
+  appear one day. Keep interfaces small and concrete; it's easier to extract an abstraction
+  later from two real implementations than to fix a wrong one guessed from a single one.
+
 ## Documentation rules (do this as you go)
 
 1. Log findings in `internal-docs/NOTES.md` immediately: new facts, decisions, dead ends. Chat is invisible to the next agent.

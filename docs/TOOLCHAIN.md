@@ -19,7 +19,7 @@
 - **Unwind tables pull in libgcc's unwinder.** Odin emits ARM unwind tables that name
   `__aeabi_unwind_cpp_pr0`. The linker resolves that from libgcc (dragging in `abort`, `memcpy`,
   `__exidx_start`) *before* the linker script discards the tables, and Odin has no flag to
-  turn them off. `kernel/stubs.S` defines the names as never-called stubs instead.
+  turn them off. `arch/arm926/cpu/stubs.S` defines the names as never-called stubs instead.
 - Freestanding Odin has no OS underneath. We provide the entry point, the stack, any allocator,
   and the `context`. Use `proc "c"` for anything called from assembly or interrupts.
 - **No inline assembly on our target** [verified 2026-12-04, `dev-2026-10`]: Odin's `asm`
@@ -40,5 +40,4 @@
 - **Emulator:** an ELF with its own load addresses and entry point.
 - **Device (tethered DFU):** code linked for `0x08000800`, prefixed by a 0x800-byte IMG1 header:
   magic `'8702'`, byte 7 = `2` (unencrypted), payload length in the three words at `+0x0C`,
-  `+0x10`, `+0x14`. Which other header fields the loader checks is still unknown. A tool for this
-  is task M0-3.
+  `+0x10`, `+0x14`. Which other header fields the loader checks is still unknown.

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package kernel
 
-// All output goes through print. Device builds have nowhere to send it yet.
+import "platform:hal"
+
 print :: proc "contextless" (s: string) {
-	when SEMIHOSTING {
-		semihost_write(s)
-	}
+	hal.console_write(s)
 }
 
 println :: proc "contextless" (s := "") {
@@ -38,13 +37,4 @@ print_uint :: proc "contextless" (v: u32) {
 		}
 	}
 	print(string(buf[i:]))
-}
-
-// Emulator: exits with `code`. Device: parks the CPU, for now.
-halt :: proc "contextless" (code: u32) -> ! {
-	when SEMIHOSTING {
-		semihost_exit(code)
-	} else {
-		for {}
-	}
 }

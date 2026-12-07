@@ -29,8 +29,8 @@ SECTIONS
 {
     .text : {
         KEEP(*(.text.start))      /* must be first: execution starts here */
+        KEEP(*(.text.vectors))    /* before the wildcard: the first matching line wins */
         *(.text .text.*)
-        KEEP(*(.text.vectors))
     } > SDRAM
 
     .rodata : ALIGN(4) {

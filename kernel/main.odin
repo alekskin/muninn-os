@@ -4,6 +4,8 @@ package kernel
 import "base:intrinsics"
 import "base:runtime"
 
+import "platform:hal"
+
 // Entry from start.S. Assembly can't pass Odin's hidden `context`, so we build it here.
 @(export)
 kmain :: proc "c" () -> ! {
@@ -11,7 +13,7 @@ kmain :: proc "c" () -> ! {
 	main()
 }
 
-// Defined in link/kernel.ld. They have no contents: only take their address.
+// Defined in the platform's kernel.ld. They have no contents: only take their address.
 foreign _ {
 	__stack_top: u8
 	__bss_start: u8
@@ -38,7 +40,7 @@ main :: proc() -> ! {
 	print_uint(intrinsics.volatile_load(&heartbeat))
 	println()
 
-	halt(0)
+	hal.halt(0)
 }
 
 println_hex :: proc "contextless" (v: uintptr) {
