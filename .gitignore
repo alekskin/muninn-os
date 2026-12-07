@@ -9,3 +9,6 @@ fw/
 
 # Local-only working material (references, tools, notes). Never commit.
 /internal-docs/
+
+# Local settings (emulator path etc.)
+local.env

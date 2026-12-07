@@ -4,30 +4,44 @@ package kernel
 import "base:intrinsics"
 import "base:runtime"
 
-// kmain is called from start.S with a valid stack, IRQs masked and .bss zeroed.
-//
-// It is `proc "c"` because assembly calls it: a "c" proc uses the plain ARM
-// calling convention (AAPCS). A normal Odin proc also takes a hidden `context`
-// argument (allocator, logger, ...), which assembly knows nothing about. So
-// here we build a context and then call into ordinary Odin code.
+// Entry from start.S. Assembly can't pass Odin's hidden `context`, so we build it here.
 @(export)
 kmain :: proc "c" () -> ! {
-	// Freestanding: no OS, so no heap yet. The build passes
-	// -default-to-nil-allocator, so any accidental allocation returns nil
-	// instead of crashing somewhere mysterious.
 	context = runtime.default_context()
 	main()
 }
 
-// heartbeat counts loop iterations so a debugger can see that we're alive.
+// Defined in link/kernel.ld. They have no contents: only take their address.
+foreign _ {
+	__stack_top: u8
+	__bss_start: u8
+	__bss_end:   u8
+}
+
 heartbeat: u32
 
 main :: proc() -> ! {
-	for {
-		// A plain `heartbeat += 1` gets optimised away: nothing in the
-		// program reads heartbeat, so the store looks useless to the
-		// compiler. A volatile store must be done, which is what we want for
-		// anything an outside observer (GDB, or hardware) looks at.
+	println("MuninnOS: hello")
+
+	print("stack top: ")
+	println_hex(uintptr(&__stack_top))
+	print(".bss:      ")
+	print_hex(u32(uintptr(&__bss_start)))
+	print(" - ")
+	println_hex(uintptr(&__bss_end))
+
+	for _ in 0 ..< 1001 {
+		// Volatile, so the loop isn't optimised away.
 		intrinsics.volatile_store(&heartbeat, intrinsics.volatile_load(&heartbeat) + 1)
 	}
+	print("heartbeat: ")
+	print_uint(intrinsics.volatile_load(&heartbeat))
+	println()
+
+	halt(0)
+}
+
+println_hex :: proc "contextless" (v: uintptr) {
+	print_hex(u32(v))
+	println()
 }
