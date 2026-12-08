@@ -7,11 +7,20 @@
 #   kernel.bin   raw bytes of the image, as they'll sit in SDRAM from 0x08000800
 #   kernel.lst   full disassembly, handy for learning what the compiler did
 #   kernel.map   linker map: which symbol landed where
+#   kernel.img1  only with --device: kernel.bin plus the header the DFU loader expects
 #
-# Extra arguments go to the Odin compiler, e.g. a build without semihosting:
-#   ./build.sh -define:SEMIHOSTING=false
+# ./build.sh            emulator build (debug output via semihosting)
+# ./build.sh --device   device build: no semihosting, ends with a reboot
+# Extra arguments go to the Odin compiler.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+DEVICE=0
+if [[ "${1:-}" == "--device" ]]; then
+    DEVICE=1
+    shift
+    set -- -define:SEMIHOSTING=false "$@"
+fi
 
 # What to build for. The kernel imports "arch:cpu" and "platform:hal"; these
 # choose which folders those names mean (the Odin "collections" below).
@@ -64,3 +73,11 @@ arm-none-eabi-objcopy -O binary "$BUILD/kernel.elf" "$BUILD/kernel.bin"
 arm-none-eabi-objdump -d -S "$BUILD/kernel.elf" > "$BUILD/kernel.lst"
 
 arm-none-eabi-size "$BUILD/kernel.elf"
+
+# 5. Device image: the image tool runs on this machine, so it's built for the host.
+if (( DEVICE )); then
+    odin build "platform/$PLATFORM/mkimg1" -out:"$BUILD/mkimg1"
+    "$BUILD/mkimg1" "$BUILD/kernel.bin" "$BUILD/kernel.img1"
+else
+    rm -f "$BUILD/kernel.img1" # never leave an image that doesn't match this build
+fi

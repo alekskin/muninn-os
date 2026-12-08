@@ -16,9 +16,11 @@ things) and `cpu` (CPU things); `hal` uses `cpu`; neither ever imports the kerne
 | Procedure | Does |
 |---|---|
 | `console_write(s: string)` | Send text to the platform's console (may drop it if there is none) |
-| `halt(code: u32) -> !` | End the run: in the emulator, exit with `code` |
+| `halt(code: u32) -> !` | End the run: in the emulator, exit with `code`; on the device, reboot |
+| `reboot() -> !` | Reset the chip |
 
 Also provided by the platform folder:
+- `mkimg1/` (S5L8702): host tool wrapping `kernel.bin` into the image format the boot loader expects.
 - `kernel.ld`: the memory layout. Must define `__stack_top`, `__bss_start`, `__bss_end` and place
   the `.text.start` section first.
 

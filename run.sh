@@ -4,6 +4,8 @@
 #
 #   ./run.sh          run until the kernel exits (or the timeout hits);
 #                     exits with the kernel's exit code
+#   ./run.sh --device run the device build as the device would: no semihosting,
+#                     so no output; the emulator stops when the kernel resets the chip
 #   ./run.sh --gdb    start halted, with a GDB server on port 1234; no timeout.
 #                     Then, in another terminal:
 #                       gdb build/kernel.elf -ex 'target remote :1234'
@@ -22,19 +24,29 @@ EMU=${MUNINN_EMU:-qemu-system-arm}
 TIMEOUT=${MUNINN_TIMEOUT:-10} # seconds; a hung kernel must not hang the terminal
 MAX_OUTPUT=1M                 # cap the output: a print loop must not fill the disk
 
-./build.sh > /dev/null
-
+SEMIHOSTING=on
 EXTRA=()
-if [ "${1:-}" = "--gdb" ]; then
+case "${1:-}" in
+--device)
+    ./build.sh --device > /dev/null
+    SEMIHOSTING=off
+    EXTRA=(-no-reboot) # a chip reset ends the run instead of booting again
+    ;;
+--gdb)
+    ./build.sh > /dev/null
     EXTRA=(-s -S) # -s: GDB server on :1234, -S: CPU halted at the first instruction
     TIMEOUT=0     # 0 = no time limit
-fi
+    ;;
+*)
+    ./build.sh > /dev/null
+    ;;
+esac
 
 # Semihosting output arrives on the emulator's stderr; its stdout has nothing
 # for us. So: stderr into the pipe, stdout discarded, and the emulator's own
 # "loaded ELF" note filtered out.
 set +e
-timeout "$TIMEOUT" "$EMU" -M iPod-Classic,semihosting=on \
+timeout "$TIMEOUT" "$EMU" -M iPod-Classic,semihosting=$SEMIHOSTING \
     -kernel build/kernel.elf -icount shift=auto \
     -serial null -display none -monitor none "${EXTRA[@]}" \
     2>&1 >/dev/null | grep -v --line-buffered 'info: loaded ELF' | head -c "$MAX_OUTPUT"

@@ -31,13 +31,28 @@
   run from IRAM.
 - Debugging: the system `gdb` supports ARM (`gdb build/kernel.elf -ex 'target remote :1234'`).
 - The real build is `./build.sh` (outputs in `build/`); it documents every flag. Extra arguments
-  go to the Odin compiler, e.g. `./build.sh -define:SEMIHOSTING=false`.
+  go to the Odin compiler. `./build.sh --device` builds without semihosting and also writes
+  `build/kernel.img1`, the image to send to the device.
 - `./run.sh` builds and runs in the emulator; debug output comes through ARM semihosting
   (`swi 0x123456`). It needs `MUNINN_EMU` (the emulator binary), set in the environment or in
   a git-ignored `local.env`. `./run.sh --gdb` starts halted with a GDB server on :1234.
+  `./run.sh --device` runs the device build with semihosting off and stops at the chip reset.
 
 ## Images
 - **Emulator:** an ELF with its own load addresses and entry point.
-- **Device (tethered DFU):** code linked for `0x08000800`, prefixed by a 0x800-byte IMG1 header:
-  magic `'8702'`, byte 7 = `2` (unencrypted), payload length in the three words at `+0x0C`,
-  `+0x10`, `+0x14`. Which other header fields the loader checks is still unknown.
+- **Device (tethered DFU):** code linked for `0x08000800`, prefixed by a 0x800-byte IMG1 header,
+  written by `platform/s5l8702/mkimg1`:
+
+  | Offset | Size | Field | Our value |
+  |---|---|---|---|
+  | 0x00 | 4 | magic (the chip) | `'8702'` |
+  | 0x04 | 3 | version | `'1.0'` |
+  | 0x07 | 1 | format | `2` (signed, not encrypted) |
+  | 0x08 | 4 | entry offset | 0 |
+  | 0x0C | 4 | body length, padded to 16 | |
+  | 0x10 | 4 | data length (body + signature + certificates) | = body length |
+  | 0x14 | 4 | certificate offset (from body start) | = body length |
+  | 0x18 | 4 | certificate length | 0 |
+
+  Everything else up to 0x800 is zero; the body follows. Which fields the tethered loader
+  actually checks is still unknown.
