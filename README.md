@@ -28,6 +28,7 @@ storage → audio → USB.
 |---|---|
 | `docs/HARDWARE.md` | What we know about the hardware: memory map, peripherals, boot chain |
 | `docs/TOOLCHAIN.md` | Odin cross-compilation and image formats |
+| `docs/KERNEL.md` | Kernel design: scheduling, time, interrupts, memory |
 | `AGENTS.md` | Working rules for AI agents in this repo |
 | `build.sh` | Builds the kernel into `build/` (ELF, raw binary, disassembly, linker map) |
 | `run.sh` | Builds and runs the kernel in the emulator, showing its debug output |
