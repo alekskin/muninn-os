@@ -1,31 +1,43 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# build.sh: build the kernel image.
+# build.sh: build the kernel image (or a device probe).
 #
-# Outputs (in build/):
-#   kernel.elf   linked image with symbols: for the emulator and GDB
-#   kernel.bin   raw bytes of the image, as they'll sit in SDRAM from 0x08000800
-#   kernel.lst   full disassembly, handy for learning what the compiler did
-#   kernel.map   linker map: which symbol landed where
-#   kernel.img1  only with --device: kernel.bin plus the header the DFU loader expects
+# Outputs (in build/; NAME is "kernel", or "probe-<question>" for a probe):
+#   NAME.elf   linked image with symbols: for the emulator and GDB
+#   NAME.bin   raw bytes of the image, as they'll sit in SDRAM from 0x08000800
+#   NAME.lst   full disassembly, handy for learning what the compiler did
+#   NAME.map   linker map: which symbol landed where
+#   NAME.img1  only for the device: NAME.bin plus the header the DFU loader expects
 #
-# ./build.sh            emulator build (debug output via semihosting)
-# ./build.sh --device   device build: no semihosting, ends with a reboot
+# ./build.sh                     emulator build (debug output via semihosting)
+# ./build.sh --device            device build: no semihosting, ends with a reboot
+# ./build.sh --probe <question>  device probe instead of the kernel (docs/TOOLCHAIN.md)
 # Extra arguments go to the Odin compiler.
 set -euo pipefail
 cd "$(dirname "$0")"
-
-DEVICE=0
-if [[ "${1:-}" == "--device" ]]; then
-    DEVICE=1
-    shift
-    set -- -define:SEMIHOSTING=false "$@"
-fi
 
 # What to build for. The kernel imports "arch:cpu" and "platform:hal"; these
 # choose which folders those names mean (the Odin "collections" below).
 ARCH=arm926         # the CPU core: arch/$ARCH
 PLATFORM=s5l8702    # the chip and board: platform/$PLATFORM
+
+# What to build: the kernel, or a probe (a separate tiny program, same layers).
+PACKAGE=kernel
+NAME=kernel
+DEVICE=0
+case "${1:-}" in
+--device)
+    shift
+    DEVICE=1
+    set -- -define:SEMIHOSTING=false "$@"
+    ;;
+--probe)
+    PACKAGE="platform/$PLATFORM/probe"
+    NAME="probe-$2"
+    DEVICE=1
+    set -- -define:SEMIHOSTING=false -define:PROBE="$2" "${@:3}"
+    ;;
+esac
 
 # CPU-specific compiler settings, for Odin and for the assembler.
 ODIN_TARGET=(-target:freestanding_arm32 -microarch:arm926ej-s -target-features:"+strict-align")
@@ -46,11 +58,11 @@ mkdir -p "$BUILD"
 #    -no-crt                  no C library: Odin's runtime then supplies memcpy,
 #                             memmove and memset itself (the compiler calls them)
 #    -debug                   DWARF info so GDB shows Odin source lines
-odin build kernel "${ODIN_TARGET[@]}" \
+odin build "$PACKAGE" "${ODIN_TARGET[@]}" \
     -collection:arch="arch/$ARCH" -collection:platform="platform/$PLATFORM" \
     -build-mode:obj -no-entry-point -default-to-nil-allocator -no-crt \
     -o:size -debug \
-    -out:"$BUILD/kernel_odin.o" "$@"
+    -out:"$BUILD/${NAME}_odin.o" "$@"
 
 # 2. Assembly: every .S file of the chosen CPU and platform becomes build/<name>.o.
 ASM_OBJS=()
@@ -64,20 +76,20 @@ done < <(find "arch/$ARCH" "platform/$PLATFORM" -name '*.S' | sort)
 #    compiler calls for things the CPU can't do in one instruction (division,
 #    soft float).
 LIBGCC=$(arm-none-eabi-gcc "${GCC_TARGET[@]}" -print-libgcc-file-name)
-arm-none-eabi-ld -T "platform/$PLATFORM/kernel.ld" -Map="$BUILD/kernel.map" \
+arm-none-eabi-ld -T "platform/$PLATFORM/kernel.ld" -Map="$BUILD/$NAME.map" \
     -N --gc-sections -z noexecstack --no-warn-rwx-segments \
-    -o "$BUILD/kernel.elf" "${ASM_OBJS[@]}" "$BUILD/kernel_odin.o" "$LIBGCC"
+    -o "$BUILD/$NAME.elf" "${ASM_OBJS[@]}" "$BUILD/${NAME}_odin.o" "$LIBGCC"
 
 # 4. Raw image and a disassembly listing.
-arm-none-eabi-objcopy -O binary "$BUILD/kernel.elf" "$BUILD/kernel.bin"
-arm-none-eabi-objdump -d -S "$BUILD/kernel.elf" > "$BUILD/kernel.lst"
+arm-none-eabi-objcopy -O binary "$BUILD/$NAME.elf" "$BUILD/$NAME.bin"
+arm-none-eabi-objdump -d -S "$BUILD/$NAME.elf" > "$BUILD/$NAME.lst"
 
-arm-none-eabi-size "$BUILD/kernel.elf"
+arm-none-eabi-size "$BUILD/$NAME.elf"
 
 # 5. Device image: the image tool runs on this machine, so it's built for the host.
 if (( DEVICE )); then
     odin build "platform/$PLATFORM/mkimg1" -out:"$BUILD/mkimg1"
-    "$BUILD/mkimg1" "$BUILD/kernel.bin" "$BUILD/kernel.img1"
+    "$BUILD/mkimg1" "$BUILD/$NAME.bin" "$BUILD/$NAME.img1"
 else
-    rm -f "$BUILD/kernel.img1" # never leave an image that doesn't match this build
+    rm -f "$BUILD/$NAME.img1" # never leave an image that doesn't match this build
 fi

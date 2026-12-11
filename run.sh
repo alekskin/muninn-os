@@ -6,6 +6,8 @@
 #                     exits with the kernel's exit code
 #   ./run.sh --device run the device build as the device would: no semihosting,
 #                     so no output; the emulator stops when the kernel resets the chip
+#   ./run.sh --probe <question>
+#                     run a device probe (see build.sh) the same way
 #   ./run.sh --gdb    start halted, with a GDB server on port 1234; no timeout.
 #                     Then, in another terminal:
 #                       gdb build/kernel.elf -ex 'target remote :1234'
@@ -26,6 +28,7 @@ TIMEOUT=${MUNINN_TIMEOUT:-10} # seconds; a hung kernel must not hang the termina
 MAX_OUTPUT=1M                 # cap the output: a print loop must not fill the disk
 
 SEMIHOSTING=on
+ELF=build/kernel.elf
 BUILD_ARGS=()
 EXTRA=()
 case "${1:-}" in
@@ -34,6 +37,13 @@ case "${1:-}" in
     BUILD_ARGS=(--device)
     SEMIHOSTING=off
     EXTRA=(-no-reboot) # a chip reset ends the run instead of booting again
+    ;;
+--probe)
+    BUILD_ARGS=(--probe "$2")
+    shift 2
+    ELF="build/probe-${BUILD_ARGS[1]}.elf"
+    SEMIHOSTING=off
+    EXTRA=(-no-reboot)
     ;;
 --gdb)
     shift
@@ -48,7 +58,7 @@ esac
 # "loaded ELF" note filtered out.
 set +e
 timeout "$TIMEOUT" "$EMU" -M iPod-Classic,semihosting=$SEMIHOSTING \
-    -kernel build/kernel.elf -icount shift=auto \
+    -kernel "$ELF" -icount shift=auto \
     -serial null -display none -monitor none "${EXTRA[@]}" \
     2>&1 >/dev/null | grep -v --line-buffered 'info: loaded ELF' | head -c "$MAX_OUTPUT"
 status=${PIPESTATUS[0]}

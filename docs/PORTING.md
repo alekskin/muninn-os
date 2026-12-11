@@ -24,6 +24,9 @@ The only calls upwards are from assembly, by symbol name, into procedures the ke
 
 Also provided by the platform folder:
 - `mkimg1/` (S5L8702): host tool wrapping `kernel.bin` into the image format the boot loader expects.
+- `probe/` (S5L8702): device probes, a separate tiny program built instead of the kernel
+  (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). Like the kernel, it exports `kmain`
+  and `kernel_exception`.
 - `kernel.ld`: the memory layout. Must define `__stack_top`, `__exception_stack_top`,
   `__bss_start`, `__bss_end` and place the `.text.start` section first.
 

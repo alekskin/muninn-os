@@ -26,7 +26,7 @@ When our own code confirms a fact, upgrade its tag and note how it was checked.
 ## Memory map
 | Range | What |
 |---|---|
-| `0x00000000` | Exception vectors; IRAM0 is believed to be mapped here after boot (the boot ROM may sit here first) [unverified] |
+| `0x00000000` | Exception vectors. After tethered DFU (MMU off): **not writable, not IRAM0** (writes are silently ignored; most likely the boot ROM) [device: probe, 2026-12-11]. IRAM0 may appear here only after a remap done by the normal boot loader [unverified]; the emulator always shows IRAM0 here |
 | `0x08000000`–`0x0BFFFFFF` | SDRAM, 64 MB, cached view [observed] |
 | `0x88000000` | Same SDRAM, uncached view (bit 31 set) [observed] |
 | `0x22000000`–`0x2201FFFF` | IRAM0, 128 KB [observed] |
@@ -90,6 +90,12 @@ microsecond timer (timer E) and SDRAM refresh.
 - **The PLL switch glitches the CPU/bus clock: run it from IRAM, not SDRAM** [device: code doing this ran].
 - The SDRAM controller (MIU) must be programmed *after* the clock. Reprogramming MIU timing on a
   running SDRAM **kills it** [device: black screen].
+
+## CPU state at entry (tethered DFU) [device: probe, 2026-12-11]
+- MMU **off**, data cache **off**, instruction cache **off** (CP15 c1 M, C, I all 0).
+- Address 0 is not writable RAM (see the memory map).
+- Speed: a 2-instruction count-down loop (`subs`/`bne`) runs about 4 million rounds per second.
+  Clock speed itself not measured.
 
 ## Reset and watchdog
 - **Software reset:** write `0xAA5` to `SWRCON` = `0x3C500050` (write `0` to `WDTCON` first). [device]

@@ -39,6 +39,15 @@
   `./run.sh --device` runs the device build with semihosting off and stops at the chip reset.
   Further arguments go to `build.sh`, e.g. `./run.sh -define:FAULT_TEST=trap` ends the run
   with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `assert`, `panic`) to check fault reports.
+- **Device probes:** `./build.sh --probe <question>` builds `build/probe-<question>.img1`, a
+  separate tiny program instead of the kernel (`platform/s5l8702/probe/`). It answers one yes/no
+  question about the state the device starts our code in, then reboots: **after a
+  delay** for yes, **at once** for no. Questions: `baseline` (never delays: the reboot time alone), `calibrate` (always delays: time it to learn the
+  CPU speed), `mmu` (is the MMU on?), `caches` (is a cache on?), `address0` (is address 0
+  writable RAM, the same as IRAM0? Writes memory: only run it when the MMU is off).
+  The delay is ~15 s on the device after DFU; `-define:PROBE_DELAY=<count>` changes it.
+  `./run.sh --probe <question>` runs one in the emulator (which answers like an MMU-less chip
+  with IRAM at address 0, unlike the device).
 
 ## Images
 - **Emulator:** an ELF with its own load addresses and entry point.
