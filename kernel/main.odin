@@ -4,11 +4,14 @@ package kernel
 import "base:intrinsics"
 import "base:runtime"
 
+import "arch:cpu"
 import "platform:hal"
 
 // Entry from start.S. Assembly can't pass Odin's hidden `context`, so we build it here.
 @(export)
 kmain :: proc "c" () -> ! {
+	cpu.install_vectors()
+
 	context = runtime.default_context()
 	context.assertion_failure_proc = assertion_failure
 	context.random_generator = {} // its state is thread-local, which we don't support yet

@@ -33,7 +33,10 @@ for CPU-only operations (later: interrupt masking, context switch).
 
 | Name | Does |
 |---|---|
-| `_start` (assembly) | Entry point: stacks, exception vectors, `.bss`, then calls `kmain` |
+| `_start` (assembly) | Entry point: stacks, `.bss`, then calls `kmain`. Writes nothing outside our image |
+| `install_vectors()` | Install the exception vectors (and, on ARM926, turn on alignment checking) |
+| `control_register() -> u32`, `CR_*` | Read the CPU control register, and its bits |
+| `spin(count: u32)` | Busy-wait by counting; the duration depends on clock speed and caches |
 | `vector_table` (assembly) | Exception vectors; each entry saves an `Exception_Frame` and calls `kernel_exception` |
 | `Exception`, `Exception_Frame` | The exception kinds and the registers saved on entry |
 | `describe_fault(kind, frame) -> Fault` | A CPU-independent description of a fault (what, pc, address, reason, mode, registers) for the kernel to report |

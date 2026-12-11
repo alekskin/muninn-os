@@ -12,10 +12,12 @@
  * didn't choose. So we:
  *   1. give each exception mode a stack, ending in SVC mode with IRQ and FIQ
  *      masked on our own main stack,
- *   2. install the exception vectors at address 0,
- *   3. turn on alignment checking,
- *   4. zero .bss (Odin, like C, expects zero-initialised globals there),
- *   5. call the Odin entry point kmain.
+ *   2. zero .bss (Odin, like C, expects zero-initialised globals there),
+ *   3. call the Odin entry point kmain.
+ *
+ * Nothing else: no memory outside our image is written here, so diagnostic
+ * code can look at the state we were started in. kmain installs the
+ * exception vectors (cpu_install_vectors in cpu.S).
  *
  * We don't copy .data: the whole image is loaded straight into SDRAM, so
  * .data is already at its run address (load address == run address).
@@ -47,32 +49,7 @@ _start:
     msr     cpsr_c, #(MODE_SVC | PSR_I | PSR_F)
     ldr     sp, =__stack_top
 
-    /*
-     * 2. Vectors. The CPU takes exceptions from address 0 when the V bit of
-     * CP15 c1 is clear. Copy the 16-word table (8 entries + 8 addresses,
-     * see vectors.S) there. Address 0 must be RAM for this to work: on this
-     * chip it shows IRAM0 [emulator; device unverified].
-     */
-    ldr     r0, =vector_table
-    mov     r1, #0
-    ldmia   r0!, {r2-r9}
-    stmia   r1!, {r2-r9}
-    ldmia   r0!, {r2-r9}
-    stmia   r1!, {r2-r9}
-
-    /*
-     * 3. Control register: low vectors (V = 0), and alignment checking
-     * (A = 1). Without A, ARMv5 silently returns rotated data on an
-     * unaligned load; with it, the access raises a data abort we can report.
-     * The compiler never emits unaligned accesses (+strict-align), so any
-     * that happens is a bug.
-     */
-    mrc     p15, 0, r0, c1, c0, 0
-    bic     r0, r0, #CR_V
-    orr     r0, r0, #CR_A
-    mcr     p15, 0, r0, c1, c0, 0
-
-    /* 4. Zero .bss, one word at a time. The linker script aligns both ends to 4. */
+    /* 2. Zero .bss, one word at a time. The linker script aligns both ends to 4. */
     ldr     r0, =__bss_start
     ldr     r1, =__bss_end
     mov     r2, #0
@@ -80,7 +57,7 @@ _start:
     strlo   r2, [r0], #4       /* store, then r0 += 4 (post-indexed) */
     blo     1b
 
-    /* 5. Into Odin. kmain never returns; if it somehow does, park the CPU. */
+    /* 3. Into Odin. kmain never returns; if it somehow does, park the CPU. */
     bl      kmain
 hang:
     b       hang

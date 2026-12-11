@@ -18,7 +18,7 @@
 #define PSR_I     0x80    /* 1 = IRQ masked */
 #define PSR_F     0x40    /* 1 = FIQ masked */
 
-/* CP15 c1, the control register */
+/* CP15 c1, the control register (also in cpu.odin) */
 #define CR_A      (1 << 1)    /* alignment fault checking */
 #define CR_V      (1 << 13)   /* 1 = vectors at 0xFFFF0000, 0 = at 0x00000000 */
 
