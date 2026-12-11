@@ -63,32 +63,27 @@ vector_table:
  * (ARM ARM, "Exceptions"); the stub turns it into that instruction's address.
  * r0-r12 are saved first, before anything touches them.
  *
- * ENTRY name, kind, offset
+ * ENTRY name, kind, offset[, psr]
+ * psr: where the interrupted code's status is; spsr unless given.
  */
-.macro ENTRY name, kind, offset
+.macro ENTRY name, kind, offset, psr=spsr
 \name:
     sub     sp, sp, #FRAME_SIZE
     stmia   sp, {r0-r12}
     sub     r0, lr, #\offset
     mov     r1, #\kind
-    mrs     r2, spsr               /* the interrupted code's status */
+    mrs     r2, \psr
     b       exception_common
 .endm
 
 /*
- * A real reset never comes here: it restarts the chip, boot ROM first. This
- * entry runs only when code jumps to address 0, typically by calling a null
- * function pointer. That isn't an exception: the mode doesn't change, so the
- * status to report is the current one, and lr is the caller's return address.
+ * A real reset never comes to reset_entry: it restarts the chip, boot ROM
+ * first. It runs only when code jumps to address 0, typically by calling a
+ * null function pointer. That isn't an exception: the mode doesn't change, so
+ * the status to report is the current one (cpsr), and lr is the caller's
+ * return address, so lr - 4 is the call instruction.
  */
-reset_entry:
-    sub     sp, sp, #FRAME_SIZE
-    stmia   sp, {r0-r12}
-    sub     r0, lr, #4             /* the call instruction */
-    mov     r1, #EXC_RESET
-    mrs     r2, cpsr
-    b       exception_common
-
+    ENTRY reset_entry,          EXC_RESET,          4, cpsr
     ENTRY undefined_entry,      EXC_UNDEFINED,      4
     ENTRY swi_entry,            EXC_SWI,            4
     ENTRY prefetch_abort_entry, EXC_PREFETCH_ABORT, 4
