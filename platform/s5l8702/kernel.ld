@@ -24,6 +24,7 @@ MEMORY
 }
 
 STACK_SIZE = 16K;
+EXCEPTION_STACK_SIZE = 1K;   /* shared by the exception modes (start.S) */
 
 SECTIONS
 {
@@ -54,6 +55,11 @@ SECTIONS
         __stack_bottom = .;
         . += STACK_SIZE;
         __stack_top = .;
+    } > SDRAM
+
+    .exception_stack (NOLOAD) : ALIGN(8) {
+        . += EXCEPTION_STACK_SIZE;
+        __exception_stack_top = .;
     } > SDRAM
 
     /* Everything after the stack is free SDRAM (a future heap / page frames). */

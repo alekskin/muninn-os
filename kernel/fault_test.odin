@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package kernel
+
+import "base:intrinsics"
+
+// Build with -define:FAULT_TEST=<name> to end the run with a deliberate fault.
+FAULT_TEST :: #config(FAULT_TEST, "")
+
+fault_test :: proc() {
+	when FAULT_TEST == "trap" {
+		intrinsics.trap() // compiles to an undefined instruction
+	} else when FAULT_TEST == "prefetch" {
+		intrinsics.debug_trap() // bkpt: a prefetch abort when no debugger catches it
+	} else when FAULT_TEST == "alignment" {
+		words := [2]u32{0x11223344, 0x55667788}
+		p := (^u32)(uintptr(&words[0]) + 1)
+		println_hex(uintptr(intrinsics.volatile_load(p)))
+	} else when FAULT_TEST == "bounds" {
+		a := [4]u8{1, 2, 3, 4}
+		i := intrinsics.volatile_load(&heartbeat) // not known at compile time
+		println_hex(uintptr(a[i]))
+	} else when FAULT_TEST == "null_call" {
+		f := intrinsics.volatile_load(&null_proc) // nil, but not known at compile time
+		f()
+	} else when FAULT_TEST == "assert" {
+		count := intrinsics.volatile_load(&heartbeat)
+		assert(count == 0, "heartbeat should be zero")
+	} else when FAULT_TEST == "panic" {
+		panic("deliberate panic")
+	} else when FAULT_TEST != "" {
+		#panic("unknown FAULT_TEST")
+	}
+}
+
+null_proc: proc "c" ()

@@ -1,17 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
- * vectors.S: the exception vector table.
+ * vectors.S: the exception vector table and exception entry.
  *
- * The CPU fetches from address 0x00000000 (or 0xFFFF0000) on an exception,
- * so this table is useless where it sits until it is copied there.
- * It is written so it still works after copying: each entry loads PC from
- * the literal 8 words later ("ldr pc, [pc, #24]": PC reads as the entry's
- * address + 8, and 8 + 24 = 32 bytes = 8 words ahead), so the 16 words move
- * as one block and no branch offsets break.
+ * The CPU fetches from address 0x00000000 (or 0xFFFF0000) on an exception;
+ * start.S copies this table to address 0. It is written so it still works
+ * after copying: each entry loads PC from the literal 8 words later
+ * ("ldr pc, [pc, #24]": PC reads as the entry's address + 8, and 8 + 24 = 32
+ * bytes = 8 words ahead), so the 16 words move as one block and no branch
+ * offsets break.
  *
- * Until there are real handlers, every exception parks the CPU in its own
- * loop, so GDB shows which one fired.
+ * For now every exception is fatal. Each entry stub saves the interrupted
+ * registers into an Exception_Frame on its mode's stack and calls the
+ * kernel's exception handler, which reports and never returns.
  */
+
+#include "psr.h"
+
+/* Exception_Frame layout: must match arch/arm926/cpu/exception.odin. */
+#define FRAME_SP     (13 * 4)  /* after r0-r12 */
+#define FRAME_LR     (14 * 4)
+#define FRAME_PC     (15 * 4)
+#define FRAME_PSR    (16 * 4)
+#define FRAME_FAR    (17 * 4)
+#define FRAME_FSR    (18 * 4)
+#define FRAME_SIZE   (20 * 4)  /* one padding word: keeps sp 8-byte aligned */
+
+/* The Exception enum in exception.odin. */
+#define EXC_RESET           0
+#define EXC_UNDEFINED       1
+#define EXC_SWI             2
+#define EXC_PREFETCH_ABORT  3
+#define EXC_DATA_ABORT      4
+#define EXC_RESERVED        5
+#define EXC_IRQ             6
+#define EXC_FIQ             7
 
     .arm
     .section .text.vectors, "ax"
@@ -26,19 +48,95 @@ vector_table:
     ldr     pc, [pc, #24]      /* 0x14 reserved              */
     ldr     pc, [pc, #24]      /* 0x18 IRQ                   */
     ldr     pc, [pc, #24]      /* 0x1C FIQ                   */
-    .word   _start
-    .word   unhandled_undef
-    .word   unhandled_swi
-    .word   unhandled_prefetch_abort
-    .word   unhandled_data_abort
-    .word   unhandled_reserved
-    .word   unhandled_irq
-    .word   unhandled_fiq
+    .word   reset_entry
+    .word   undefined_entry
+    .word   swi_entry
+    .word   prefetch_abort_entry
+    .word   data_abort_entry
+    .word   reserved_entry
+    .word   irq_entry
+    .word   fiq_entry
 
-unhandled_undef:          b unhandled_undef
-unhandled_swi:            b unhandled_swi
-unhandled_prefetch_abort: b unhandled_prefetch_abort
-unhandled_data_abort:     b unhandled_data_abort
-unhandled_reserved:       b unhandled_reserved
-unhandled_irq:            b unhandled_irq
-unhandled_fiq:            b unhandled_fiq
+/*
+ * One stub per exception. On entry lr holds a return address whose distance
+ * to the instruction that caused the exception depends on the exception
+ * (ARM ARM, "Exceptions"); the stub turns it into that instruction's address.
+ * r0-r12 are saved first, before anything touches them.
+ *
+ * ENTRY name, kind, offset
+ */
+.macro ENTRY name, kind, offset
+\name:
+    sub     sp, sp, #FRAME_SIZE
+    stmia   sp, {r0-r12}
+    sub     r0, lr, #\offset
+    mov     r1, #\kind
+    mrs     r2, spsr               /* the interrupted code's status */
+    b       exception_common
+.endm
+
+/*
+ * A real reset never comes here: it restarts the chip, boot ROM first. This
+ * entry runs only when code jumps to address 0, typically by calling a null
+ * function pointer. That isn't an exception: the mode doesn't change, so the
+ * status to report is the current one, and lr is the caller's return address.
+ */
+reset_entry:
+    sub     sp, sp, #FRAME_SIZE
+    stmia   sp, {r0-r12}
+    sub     r0, lr, #4             /* the call instruction */
+    mov     r1, #EXC_RESET
+    mrs     r2, cpsr
+    b       exception_common
+
+    ENTRY undefined_entry,      EXC_UNDEFINED,      4
+    ENTRY swi_entry,            EXC_SWI,            4
+    ENTRY prefetch_abort_entry, EXC_PREFETCH_ABORT, 4
+    ENTRY data_abort_entry,     EXC_DATA_ABORT,     8
+    ENTRY reserved_entry,       EXC_RESERVED,       4
+    ENTRY irq_entry,            EXC_IRQ,            4
+    ENTRY fiq_entry,            EXC_FIQ,            4
+
+/*
+ * r0 = address of the faulting instruction, r1 = Exception kind,
+ * r2 = the interrupted code's status, sp = frame with r0-r12 filled in.
+ */
+exception_common:
+    str     r0, [sp, #FRAME_PC]
+    str     r2, [sp, #FRAME_PSR]
+
+    /*
+     * The interrupted code's sp and lr are banked: they belong to its mode,
+     * not ours. Switch to that mode briefly (interrupts masked) to read them.
+     * User mode can't be switched back from, so use System mode instead:
+     * it shares User's registers.
+     */
+    and     r3, r2, #MODE_MASK
+    cmp     r3, #MODE_USR
+    moveq   r3, #MODE_SYS
+    orr     r3, r3, #(PSR_I | PSR_F)
+    mrs     r4, cpsr
+    msr     cpsr_c, r3
+    mov     r5, sp
+    mov     r6, lr
+    msr     cpsr_c, r4
+    /*
+     * Same mode as ours (a jump to 0, or a SWI from SVC mode): that sp is
+     * our own, already lowered by the frame. Report the value before it.
+     */
+    eor     r3, r3, r4
+    tst     r3, #MODE_MASK
+    addeq   r5, r5, #FRAME_SIZE
+    str     r5, [sp, #FRAME_SP]
+    str     r6, [sp, #FRAME_LR]
+
+    /* CP15 fault address and status: meaningful only for data aborts. */
+    mrc     p15, 0, r5, c6, c0, 0
+    mrc     p15, 0, r6, c5, c0, 0
+    str     r5, [sp, #FRAME_FAR]
+    str     r6, [sp, #FRAME_FSR]
+
+    mov     r0, r1                 /* kind  */
+    mov     r1, sp                 /* frame */
+    bl      kernel_exception       /* never returns */
+1:  b       1b

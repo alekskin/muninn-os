@@ -37,6 +37,8 @@
   (`swi 0x123456`). It needs `MUNINN_EMU` (the emulator binary), set in the environment or in
   a git-ignored `local.env`. `./run.sh --gdb` starts halted with a GDB server on :1234.
   `./run.sh --device` runs the device build with semihosting off and stops at the chip reset.
+  Further arguments go to `build.sh`, e.g. `./run.sh -define:FAULT_TEST=trap` ends the run
+  with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `assert`, `panic`) to check fault reports.
 
 ## Images
 - **Emulator:** an ELF with its own load addresses and entry point.
@@ -54,5 +56,5 @@
   | 0x14 | 4 | certificate offset (from body start) | = body length |
   | 0x18 | 4 | certificate length | 0 |
 
-  Everything else up to 0x800 is zero; the body follows. Which fields the tethered loader
-  actually checks is still unknown.
+  Everything else up to 0x800 is zero; the body follows. [device: an image with exactly this
+  header was accepted and ran, 2026-12-11]. Which fields the loader actually checks is unknown.

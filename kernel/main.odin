@@ -10,6 +10,8 @@ import "platform:hal"
 @(export)
 kmain :: proc "c" () -> ! {
 	context = runtime.default_context()
+	context.assertion_failure_proc = assertion_failure
+	context.random_generator = {} // its state is thread-local, which we don't support yet
 	main()
 }
 
@@ -40,6 +42,7 @@ main :: proc() -> ! {
 	print_uint(intrinsics.volatile_load(&heartbeat))
 	println()
 
+	fault_test()
 	hal.halt(0)
 }
 

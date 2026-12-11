@@ -12,6 +12,9 @@ Supporting a new CPU or chip means a new folder that provides everything below. 
 mismatched procedure is a build error. Dependencies only point down: the kernel uses `hal` (chip
 things) and `cpu` (CPU things); `hal` uses `cpu`; neither ever imports the kernel.
 
+The only calls upwards are from assembly, by symbol name, into procedures the kernel exports:
+`kmain` (after startup) and `kernel_exception(kind, frame)` (on any exception).
+
 ## `platform:hal`
 | Procedure | Does |
 |---|---|
@@ -21,8 +24,8 @@ things) and `cpu` (CPU things); `hal` uses `cpu`; neither ever imports the kerne
 
 Also provided by the platform folder:
 - `mkimg1/` (S5L8702): host tool wrapping `kernel.bin` into the image format the boot loader expects.
-- `kernel.ld`: the memory layout. Must define `__stack_top`, `__bss_start`, `__bss_end` and place
-  the `.text.start` section first.
+- `kernel.ld`: the memory layout. Must define `__stack_top`, `__exception_stack_top`,
+  `__bss_start`, `__bss_end` and place the `.text.start` section first.
 
 ## `arch:cpu`
 What is true for any chip with this CPU core. Used by the platform's `hal`, and by the kernel
@@ -30,8 +33,10 @@ for CPU-only operations (later: interrupt masking, context switch).
 
 | Name | Does |
 |---|---|
-| `_start` (assembly) | Entry point: CPU mode, stack, `.bss`, then calls `kmain` |
-| `vector_table` (assembly) | Exception vectors, ready to be installed |
+| `_start` (assembly) | Entry point: stacks, exception vectors, `.bss`, then calls `kmain` |
+| `vector_table` (assembly) | Exception vectors; each entry saves an `Exception_Frame` and calls `kernel_exception` |
+| `Exception`, `Exception_Frame` | The exception kinds and the registers saved on entry |
+| `describe_fault(kind, frame) -> Fault` | A CPU-independent description of a fault (what, pc, address, reason, mode, registers) for the kernel to report |
 | `semihost_write(s: string)` | Print through semihosting (emulator / debugger only) |
 | `semihost_exit(code: u32) -> !` | Stop through semihosting with an exit code |
 

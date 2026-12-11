@@ -9,6 +9,7 @@
 #   ./run.sh --gdb    start halted, with a GDB server on port 1234; no timeout.
 #                     Then, in another terminal:
 #                       gdb build/kernel.elf -ex 'target remote :1234'
+# Further arguments go to build.sh, e.g. ./run.sh -define:FAULT_TEST=trap
 #
 # The emulator (QEMU with an iPod-Classic machine) isn't part of this repository.
 # Point MUNINN_EMU at its binary, in the environment or in a git-ignored
@@ -25,22 +26,22 @@ TIMEOUT=${MUNINN_TIMEOUT:-10} # seconds; a hung kernel must not hang the termina
 MAX_OUTPUT=1M                 # cap the output: a print loop must not fill the disk
 
 SEMIHOSTING=on
+BUILD_ARGS=()
 EXTRA=()
 case "${1:-}" in
 --device)
-    ./build.sh --device > /dev/null
+    shift
+    BUILD_ARGS=(--device)
     SEMIHOSTING=off
     EXTRA=(-no-reboot) # a chip reset ends the run instead of booting again
     ;;
 --gdb)
-    ./build.sh > /dev/null
+    shift
     EXTRA=(-s -S) # -s: GDB server on :1234, -S: CPU halted at the first instruction
     TIMEOUT=0     # 0 = no time limit
     ;;
-*)
-    ./build.sh > /dev/null
-    ;;
 esac
+./build.sh "${BUILD_ARGS[@]}" "$@" > /dev/null
 
 # Semihosting output arrives on the emulator's stderr; its stdout has nothing
 # for us. So: stderr into the pipe, stdout discarded, and the emulator's own
