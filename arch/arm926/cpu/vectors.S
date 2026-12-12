@@ -2,12 +2,13 @@
 /*
  * vectors.S: the exception vector table and exception entry.
  *
- * The CPU fetches from address 0x00000000 (or 0xFFFF0000) on an exception;
- * start.S copies this table to address 0. It is written so it still works
- * after copying: each entry loads PC from the literal 8 words later
+ * The CPU fetches from address 0x00000000 (or 0xFFFF0000) on an exception.
+ * We use 0xFFFF0000: the MMU maps that address to the page holding this
+ * table (map_vectors in mmu.odin), so the table must start a 4 KB page; the
+ * linker script places .text.vectors that way. The table is written so it
+ * works at any address: each entry loads PC from the literal 8 words later
  * ("ldr pc, [pc, #24]": PC reads as the entry's address + 8, and 8 + 24 = 32
- * bytes = 8 words ahead), so the 16 words move as one block and no branch
- * offsets break.
+ * bytes = 8 words ahead), which holds the stub's absolute address.
  *
  * For now every exception is fatal. Each entry stub saves the interrupted
  * registers into an Exception_Frame on its mode's stack and calls the
@@ -78,10 +79,11 @@ vector_table:
 
 /*
  * A real reset never comes to reset_entry: it restarts the chip, boot ROM
- * first. It runs only when code jumps to address 0, typically by calling a
- * null function pointer. That isn't an exception: the mode doesn't change, so
- * the status to report is the current one (cpsr), and lr is the caller's
- * return address, so lr - 4 is the call instruction.
+ * first. It runs only when code jumps to the vector address itself, which is
+ * unlikely (a call through a null pointer is a prefetch abort, as page 0 is
+ * unmapped). That isn't an exception: the mode doesn't change, so the status
+ * to report is the current one (cpsr), and lr is the caller's return
+ * address, so lr - 4 is the call instruction.
  */
     ENTRY reset_entry,          EXC_RESET,          4, cpsr
     ENTRY undefined_entry,      EXC_UNDEFINED,      4

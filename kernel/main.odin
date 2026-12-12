@@ -4,13 +4,12 @@ package kernel
 import "base:intrinsics"
 import "base:runtime"
 
-import "arch:cpu"
 import "platform:hal"
 
 // Entry from start.S. Assembly can't pass Odin's hidden `context`, so we build it here.
 @(export)
 kmain :: proc "c" () -> ! {
-	cpu.install_vectors()
+	hal.init_memory() // MMU, caches and exception vectors
 
 	context = runtime.default_context()
 	context.assertion_failure_proc = assertion_failure

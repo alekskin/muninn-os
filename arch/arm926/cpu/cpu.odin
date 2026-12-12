@@ -3,8 +3,6 @@ package cpu
 
 foreign _ {
 	// cpu.S
-	@(link_name = "cpu_install_vectors")
-	install_vectors :: proc "c" () ---
 	@(link_name = "cpu_control_register")
 	control_register :: proc "c" () -> u32 ---
 	@(link_name = "cpu_spin")

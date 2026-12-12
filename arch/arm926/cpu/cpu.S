@@ -10,35 +10,47 @@
     .arm
 
 /*
- * void cpu_install_vectors(void)
+ * void cpu_enable_mmu(Translation_Table *table)
  *
- * Copy the 16-word vector table (8 entries + 8 addresses, see vectors.S) to
- * address 0, and set the control register: low vectors (V = 0), so the CPU
- * takes exceptions from there, and alignment checking (A = 1). Without A,
- * ARMv5 silently returns rotated data on an unaligned load; with it, the
- * access raises a data abort we can report. The compiler never emits
- * unaligned accesses (+strict-align), so any that happens is a bug.
- *
- * Address 0 must be RAM for this to work. The emulator shows IRAM0 there,
- * but on the device after tethered DFU it isn't writable: the copy is
- * silently ignored, and exceptions still go to whatever is at address 0.
- * Mapping the vectors ourselves needs the MMU.
+ * Switch to our translation table, and turn on the MMU and the caches.
+ * Called once, with the MMU and caches off (as the boot loader leaves them)
+ * and with table mapping the running code at its own address, so execution
+ * simply carries on after the switch.
  */
-    .section .text.cpu_install_vectors, "ax"
-    .global cpu_install_vectors
-cpu_install_vectors:
-    push    {r4-r9}                /* callee-saved registers we borrow */
-    ldr     r0, =vector_table
+    .section .text.cpu_enable_mmu, "ax"
+    .global cpu_enable_mmu
+cpu_enable_mmu:
     mov     r1, #0
-    ldmia   r0!, {r2-r9}
-    stmia   r1!, {r2-r9}
-    ldmia   r0!, {r2-r9}
-    stmia   r1!, {r2-r9}
-    pop     {r4-r9}
+    mcr     p15, 0, r1, c7, c7, 0  /* invalidate both caches: drop what's left in them */
+    mcr     p15, 0, r1, c7, c10, 4 /* drain the write buffer */
+    mcr     p15, 0, r1, c8, c7, 0  /* invalidate the TLB (the cache of translations) */
 
+    mcr     p15, 0, r0, c2, c0, 0  /* translation table base = table */
+
+    /*
+     * Domain access control: 16 domains of 2 bits each. Every entry of ours
+     * is in domain 0; 01 = "client": check each access against the entry's
+     * permission bits.
+     */
+    mov     r1, #1
+    mcr     p15, 0, r1, c3, c0, 0
+
+    /*
+     * The control register:
+     *   M  MMU on
+     *   C  data cache on, I instruction cache on (each region's own C bit
+     *      still decides whether it is cached)
+     *   S  with R clear: permission bits 00 mean read-only for us
+     *   V  vectors at 0xFFFF0000 (map_vectors puts ours there)
+     *   A  alignment checking: without it, ARMv5 silently returns rotated
+     *      data on an unaligned load; with it, the access is a data abort we
+     *      report. The compiler never emits unaligned accesses
+     *      (+strict-align), so any that happens is a bug.
+     */
     mrc     p15, 0, r0, c1, c0, 0
-    bic     r0, r0, #CR_V
-    orr     r0, r0, #CR_A
+    bic     r0, r0, #CR_R
+    ldr     r1, =(CR_M | CR_A | CR_C | CR_S | CR_I | CR_V)
+    orr     r0, r0, r1
     mcr     p15, 0, r0, c1, c0, 0
     bx      lr
 

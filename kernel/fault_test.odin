@@ -22,6 +22,12 @@ fault_test :: proc() {
 	} else when FAULT_TEST == "null_call" {
 		f := intrinsics.volatile_load(&null_proc) // nil, but not known at compile time
 		f()
+	} else when FAULT_TEST == "null_read" {
+		p := intrinsics.volatile_load(&null_pointer)
+		println_hex(uintptr(intrinsics.volatile_load(p)))
+	} else when FAULT_TEST == "write_code" {
+		p := (^u32)(rawptr(fault_test)) // the first instruction of this procedure
+		intrinsics.volatile_store(p, 0)
 	} else when FAULT_TEST == "assert" {
 		count := intrinsics.volatile_load(&heartbeat)
 		assert(count == 0, "heartbeat should be zero")
@@ -33,3 +39,4 @@ fault_test :: proc() {
 }
 
 null_proc: proc "c" ()
+null_pointer: ^u32

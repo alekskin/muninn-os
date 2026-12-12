@@ -94,8 +94,14 @@ microsecond timer (timer E) and SDRAM refresh.
 ## CPU state at entry (tethered DFU) [device: probe, 2026-12-11]
 - MMU **off**, data cache **off**, instruction cache **off** (CP15 c1 M, C, I all 0).
 - Address 0 is not writable RAM (see the memory map).
-- Speed: a 2-instruction count-down loop (`subs`/`bne`) runs about 4 million rounds per second.
-  Clock speed itself not measured.
+- Speed: a 2-instruction count-down loop (`subs`/`bne`) runs about 5 million rounds per second
+  from uncached SDRAM.
+- With our MMU and caches on, the same loop runs about 63 million rounds per second, roughly 13
+  times faster [device: probe, 2026-12-12; hand-timed]. At about 4 cycles per round, that fits
+  a CPU clock of about 216 MHz: the CPU already runs at full speed after DFU, and the uncached
+  loop costs about 45 cycles per round [inferred].
+- With our MMU on, exceptions go through our vector page at `0xFFFF0000`, and the peripheral
+  mapping (uncached, unbuffered) works for the reset registers [device: probe, 2026-12-12].
 
 ## Reset and watchdog
 - **Software reset:** write `0xAA5` to `SWRCON` = `0x3C500050` (write `0` to `WDTCON` first). [device]

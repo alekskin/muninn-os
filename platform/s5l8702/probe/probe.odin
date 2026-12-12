@@ -6,6 +6,8 @@
 // Build with ./build.sh --probe <question>; questions in docs/TOOLCHAIN.md.
 package probe
 
+import "base:intrinsics"
+
 import "arch:cpu"
 import "platform:hal"
 
@@ -22,6 +24,13 @@ kmain :: proc "c" () -> ! {
 		yes = false // reboots at once: the time to the Apple logo without any delay
 	} else when PROBE == "calibrate" {
 		yes = true // always delays: time it to learn how fast the CPU runs
+	} else when PROBE == "cached" {
+		hal.init_memory()
+		yes = true // like calibrate, with our MMU and caches on: compare the times
+	} else when PROBE == "fault" {
+		hal.init_memory()
+		p := intrinsics.volatile_load(&null_pointer)
+		_ = intrinsics.volatile_load(p) // page 0 is unmapped: kernel_exception answers yes
 	} else when PROBE == "mmu" {
 		yes = cpu.control_register() & cpu.CR_MMU != 0
 	} else when PROBE == "caches" {
@@ -37,12 +46,17 @@ kmain :: proc "c" () -> ! {
 	hal.reboot()
 }
 
-// vectors.S calls this name. The probe never installs vectors, but if an
-// exception does reach it, rebooting is the right answer for a probe too.
+// vectors.S calls this name. An exception reaches it only once init_memory has
+// mapped our vectors. For the fault question it means yes; otherwise reboot.
 @(export)
 kernel_exception :: proc "c" (kind: cpu.Exception, frame: ^cpu.Exception_Frame) -> ! {
+	when PROBE == "fault" {
+		cpu.spin(PROBE_DELAY)
+	}
 	hal.reboot()
 }
+
+null_pointer: ^u32
 
 // Is address 0 writable RAM, the same memory as IRAM0? Two different patterns,
 // so a value that happened to be there already can't fool the test.

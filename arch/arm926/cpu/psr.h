@@ -19,7 +19,12 @@
 #define PSR_F     0x40    /* 1 = FIQ masked */
 
 /* CP15 c1, the control register (also in cpu.odin) */
+#define CR_M      (1 << 0)    /* MMU on */
 #define CR_A      (1 << 1)    /* alignment fault checking */
+#define CR_C      (1 << 2)    /* data cache on */
+#define CR_S      (1 << 8)    /* system protection: with R = 0, AP 00 = read-only */
+#define CR_R      (1 << 9)    /* ROM protection */
+#define CR_I      (1 << 12)   /* instruction cache on */
 #define CR_V      (1 << 13)   /* 1 = vectors at 0xFFFF0000, 0 = at 0x00000000 */
 
 #endif

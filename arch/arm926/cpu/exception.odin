@@ -69,7 +69,7 @@ describe_fault :: proc "contextless" (kind: Exception, frame: ^Exception_Frame) 
 
 @(private)
 EXCEPTION_NAMES := [Exception]string {
-	.Reset                 = "jump to address 0",
+	.Reset                 = "jump to the reset vector",
 	.Undefined_Instruction = "undefined instruction",
 	.Swi                   = "unexpected SWI",
 	.Prefetch_Abort        = "prefetch abort",

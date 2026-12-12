@@ -8,8 +8,9 @@
  *  - Emulator: loads the ELF at these same addresses and starts at _start.
  *
  * Layout, low to high addresses:
- *   .text    code (_start first), then the vector table
+ *   .text    code (_start first), the vector table on its own 4 KB page
  *   .rodata  constants
+ *            -- 4 KB boundary: above is read-only once the MMU is on --
  *   .data    initialised globals (already in place: load address == run address)
  *   .bss     zero-initialised globals (start.S clears them)
  *   .stack   the boot/kernel stack; SP starts at __stack_top
@@ -30,6 +31,7 @@ SECTIONS
 {
     .text : {
         KEEP(*(.text.start))      /* must be first: execution starts here */
+        . = ALIGN(4K);            /* the MMU maps this page at 0xFFFF0000 */
         KEEP(*(.text.vectors))    /* before the wildcard: the first matching line wins */
         *(.text .text.*)
     } > SDRAM
@@ -37,6 +39,10 @@ SECTIONS
     .rodata : ALIGN(4) {
         *(.rodata .rodata.*)
     } > SDRAM
+
+    /* Pages are 4 KB: the read-only part must end on a page boundary. */
+    . = ALIGN(4K);
+    __readonly_end = .;
 
     .data : ALIGN(4) {
         *(.data .data.*)
