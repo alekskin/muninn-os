@@ -56,6 +56,12 @@ kernel_exception :: proc "c" (kind: cpu.Exception, frame: ^cpu.Exception_Frame) 
 	hal.reboot()
 }
 
+// vectors.S calls this name too. Probes never enable interrupts.
+@(export)
+kernel_irq :: proc "c" () {
+	hal.reboot()
+}
+
 null_pointer: ^u32
 
 // Is address 0 writable RAM, the same memory as IRAM0? Two different patterns,
