@@ -6,19 +6,19 @@ import "base:intrinsics"
 // The two interrupt controllers (ARM PL192 "VIC"), 32 lines each. We number
 // the lines 0-63: VIC0's are 0-31, VIC1's are 32-63.
 
-INTERRUPT_COUNT :: 64
+@(private) INTERRUPT_COUNT :: 64
 
 Interrupt_Handler :: #type proc "contextless" ()
 
-VIC0 :: 0x38E0_0000
-VIC1 :: 0x38E0_1000
+@(private) VIC0 :: 0x38E0_0000
+@(private) VIC1 :: 0x38E0_1000
 
 // Registers, relative to a VIC's base.
-VIC_IRQ_STATUS       :: 0x000 // one bit per line: active and enabled
-VIC_INT_SELECT       :: 0x00C // 1 = the line goes to FIQ, 0 = IRQ
-VIC_INT_ENABLE       :: 0x010 // write 1s: enable those lines
-VIC_INT_ENABLE_CLEAR :: 0x014 // write 1s: disable those lines
-VIC_ADDRESS          :: 0xF00 // any write: end the "being served" state
+@(private) VIC_IRQ_STATUS       :: 0x000 // one bit per line: active and enabled
+@(private) VIC_INT_SELECT       :: 0x00C // 1 = the line goes to FIQ, 0 = IRQ
+@(private) VIC_INT_ENABLE       :: 0x010 // write 1s: enable those lines
+@(private) VIC_INT_ENABLE_CLEAR :: 0x014 // write 1s: disable those lines
+@(private) VIC_ADDRESS          :: 0xF00 // any write: end the "being served" state
 
 // Every line off and routed to IRQ. The boot ROM may have left a line marked
 // as being served, which would hold back lines of equal or lower priority;

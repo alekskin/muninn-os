@@ -3,10 +3,10 @@ package hal
 
 import "arch:cpu"
 
-SDRAM_START       :: 0x0800_0000
-SDRAM_SIZE        :: 64 * 1024 * 1024
-PERIPHERALS_START :: 0x3800_0000
-PERIPHERALS_SIZE  :: 128 * 1024 * 1024
+@(private) SDRAM_START       :: 0x0800_0000
+@(private) SDRAM_SIZE        :: 64 * 1024 * 1024
+@(private) PERIPHERALS_START :: 0x3800_0000
+@(private) PERIPHERALS_SIZE  :: 128 * 1024 * 1024
 
 #assert(PERIPHERALS_START >= SDRAM_START + SDRAM_SIZE, "SDRAM overlaps the peripherals")
 

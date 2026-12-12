@@ -5,32 +5,32 @@ package hal
 //   timer E  the clock: free-running, its count is the time in microseconds
 //   timer F  the alarm: one interrupt after a given number of microseconds
 
-TIMER_E :: 0x3C70_00A0
-TIMER_F :: 0x3C70_00C0
+@(private) TIMER_E :: 0x3C70_00A0
+@(private) TIMER_F :: 0x3C70_00C0
 
 // Registers, relative to a timer's base.
-TIMER_CON   :: 0x00 // configuration
-TIMER_CMD   :: 0x04 // start, stop, clear
-TIMER_DATA0 :: 0x08 // the count at which INT0 fires, and the counter restarts
-TIMER_PRE   :: 0x10 // prescaler: the source clock is divided by PRE + 1
-TIMER_CNT   :: 0x14 // the current count
+@(private) TIMER_CON   :: 0x00 // configuration
+@(private) TIMER_CMD   :: 0x04 // start, stop, clear
+@(private) TIMER_DATA0 :: 0x08 // the count at which INT0 fires, and the counter restarts
+@(private) TIMER_PRE   :: 0x10 // prescaler: the source clock is divided by PRE + 1
+@(private) TIMER_CNT   :: 0x14 // the current count
 
-CON_INT0_ENABLE :: 1 << 12 // interrupt when the count reaches DATA0
-CON_SOURCE_DIV1 :: 4 << 8  // source clock ÷ 1 (timers E-H only)
-CON_ECLK        :: 1 << 6  // source clock: the 12 MHz crystal
-CMD_START       :: 1 << 0
-CMD_CLEAR       :: 1 << 1  // reset the counter to 0 and load DATA0
-PRE_1MHZ        :: 11      // 12 MHz ÷ (11 + 1) = 1 MHz
+@(private) CON_INT0_ENABLE :: 1 << 12 // interrupt when the count reaches DATA0
+@(private) CON_SOURCE_DIV1 :: 4 << 8  // source clock ÷ 1 (timers E-H only)
+@(private) CON_ECLK        :: 1 << 6  // source clock: the 12 MHz crystal
+@(private) CMD_START       :: 1 << 0
+@(private) CMD_CLEAR       :: 1 << 1  // reset the counter to 0 and load DATA0
+@(private) PRE_1MHZ        :: 11      // 12 MHz ÷ (11 + 1) = 1 MHz
 
 // Interrupt status of the 32-bit timers, 3 bits each; write 1s to clear.
-TSTAT   :: 0x3C70_0118
-TSTAT_F :: 0b111 << 16
+@(private) TSTAT   :: 0x3C70_0118
+@(private) TSTAT_F :: 0b111 << 16
 
-INTERRUPT_TIMER32 :: 7 // shared by timers E-H
+@(private) INTERRUPT_TIMER32 :: 7 // shared by timers E-H
 
 // Clock gate of the timer block: 1 = clock off.
-PWRCON1       :: 0x3C50_004C
-PWRCON1_TIMER :: 1 << 5
+@(private) PWRCON1       :: 0x3C50_004C
+@(private) PWRCON1_TIMER :: 1 << 5
 
 init_timers :: proc "contextless" () {
 	write32(PWRCON1, read32(PWRCON1) &~ PWRCON1_TIMER)

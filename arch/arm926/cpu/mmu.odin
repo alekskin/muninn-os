@@ -76,6 +76,9 @@ map_vectors :: proc "contextless" (table: ^Translation_Table, pages: ^Page_Table
 // The ARM926 wants bit 4 of first-level entries set.
 @(private) DESCRIPTOR_BIT4 :: 1 << 4
 
+// The domain field (bits 8-5 of first-level entries) is left 0: everything is
+// in domain 0, which enable_mmu sets to "client".
+
 // Access permissions (AP), privileged modes only; user mode gets no access.
 // With the control register's S bit set, AP = 00 means read-only.
 @(private)

@@ -3,9 +3,9 @@ package hal
 
 import "arch:cpu"
 
-WDTCON       :: 0x3C80_0000 // watchdog control
-SWRCON       :: 0x3C50_0050 // software reset control
-SWRCON_RESET :: 0xAA5
+@(private) WDTCON       :: 0x3C80_0000 // watchdog control
+@(private) SWRCON       :: 0x3C50_0050 // software reset control
+@(private) SWRCON_RESET :: 0xAA5
 
 // Order verified on the device: watchdog off first, then the reset.
 reboot :: proc "contextless" () -> ! {
