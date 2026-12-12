@@ -39,6 +39,9 @@
   `./run.sh --device` runs the device build with semihosting off and stops at the chip reset.
   Further arguments go to `build.sh`, e.g. `./run.sh -define:FAULT_TEST=trap` ends the run
   with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `null_read`, `write_code`, `assert`, `panic`) to check fault reports.
+- **Alarm test:** every run counts 1 ms alarms for one second of clock time and prints e.g.
+  `1000 alarms in 1000000 us`. `-define:ALARM_TEST_SECONDS=<n>` makes it longer, e.g. 10 for a
+  device run that should reboot after about 10 seconds.
 - **Device probes:** `./build.sh --probe <question>` builds `build/probe-<question>.img1`, a
   separate tiny program instead of the kernel (`platform/s5l8702/probe/`). It answers one yes/no
   question about the state the device starts our code in, then reboots: **after a

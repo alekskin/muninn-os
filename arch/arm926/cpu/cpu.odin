@@ -3,6 +3,10 @@ package cpu
 
 foreign _ {
 	// cpu.S
+	@(link_name = "cpu_enable_interrupts")
+	enable_interrupts :: proc "c" () ---
+	@(link_name = "cpu_disable_interrupts")
+	disable_interrupts :: proc "c" () ---
 	@(link_name = "cpu_control_register")
 	control_register :: proc "c" () -> u32 ---
 	@(link_name = "cpu_spin")

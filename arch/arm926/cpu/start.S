@@ -34,16 +34,17 @@ _start:
     /*
      * 1. Stacks. sp is banked: each mode has its own, so we visit each mode
      * to set it. "msr cpsr_c" writes only the control byte (mode + masks).
-     * Until interrupts are used, every exception is fatal, so the exception
-     * modes share one small stack (linker script). SVC, where the kernel
-     * runs, comes last and gets the main stack.
+     * IRQ handlers return to the interrupted code, so IRQ mode has a stack
+     * of its own. The other exceptions are fatal and share one small stack:
+     * a fault inside an IRQ handler then can't overwrite the IRQ's frames.
+     * SVC, where the kernel runs, comes last and gets the main stack.
      */
     msr     cpsr_c, #(MODE_ABT | PSR_I | PSR_F)
     ldr     sp, =__exception_stack_top
     msr     cpsr_c, #(MODE_UND | PSR_I | PSR_F)
     ldr     sp, =__exception_stack_top
     msr     cpsr_c, #(MODE_IRQ | PSR_I | PSR_F)
-    ldr     sp, =__exception_stack_top
+    ldr     sp, =__irq_stack_top
     msr     cpsr_c, #(MODE_FIQ | PSR_I | PSR_F)
     ldr     sp, =__exception_stack_top
     msr     cpsr_c, #(MODE_SVC | PSR_I | PSR_F)

@@ -10,9 +10,10 @@
  * ("ldr pc, [pc, #24]": PC reads as the entry's address + 8, and 8 + 24 = 32
  * bytes = 8 words ahead), which holds the stub's absolute address.
  *
- * For now every exception is fatal. Each entry stub saves the interrupted
- * registers into an Exception_Frame on its mode's stack and calls the
- * kernel's exception handler, which reports and never returns.
+ * IRQ is handled and returns to the interrupted code (irq_entry). Every
+ * other exception is fatal: its entry stub saves the interrupted registers
+ * into an Exception_Frame on its mode's stack and calls the kernel's
+ * exception handler, which reports and never returns.
  */
 
 #include "psr.h"
@@ -91,8 +92,26 @@ vector_table:
     ENTRY prefetch_abort_entry, EXC_PREFETCH_ABORT, 4
     ENTRY data_abort_entry,     EXC_DATA_ABORT,     8
     ENTRY reserved_entry,       EXC_RESERVED,       4
-    ENTRY irq_entry,            EXC_IRQ,            4
     ENTRY fiq_entry,            EXC_FIQ,            4
+
+/*
+ * IRQ: call the kernel's kernel_irq(), then resume the interrupted code as if
+ * nothing happened. The CPU has already switched to IRQ mode, saved the
+ * interrupted status in spsr, and masked IRQs (no nesting).
+ *
+ * Only r0-r3, r12 and lr need saving: by the calling convention, kernel_irq
+ * gives r4-r11 back unchanged. lr is the IRQ mode's own, so the interrupted
+ * code's lr is untouched; we save ours because the bl below overwrites it.
+ *
+ * On IRQ, lr is the interrupted instruction + 4 (the CPU had already
+ * fetched ahead), so lr - 4 is where to resume.
+ */
+irq_entry:
+    sub     lr, lr, #4
+    push    {r0-r3, r12, lr}       /* 6 words: sp stays 8-byte aligned */
+    bl      kernel_irq
+    pop     {r0-r3, r12, lr}
+    movs    pc, lr                 /* return: pc = lr, and cpsr = spsr ("s") */
 
 /*
  * r0 = address of the faulting instruction, r1 = Exception kind,

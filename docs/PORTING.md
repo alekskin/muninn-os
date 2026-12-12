@@ -13,7 +13,8 @@ mismatched procedure is a build error. Dependencies only point down: the kernel 
 things) and `cpu` (CPU things); `hal` uses `cpu`; neither ever imports the kernel.
 
 The only calls upwards are from assembly, by symbol name, into procedures the kernel exports:
-`kmain` (after startup) and `kernel_exception(kind, frame)` (on any exception).
+`kmain` (after startup), `kernel_irq()` (on IRQ; returns to the interrupted code) and
+`kernel_exception(kind, frame)` (on any other exception).
 
 ## `platform:hal`
 | Procedure | Does |
@@ -21,6 +22,12 @@ The only calls upwards are from assembly, by symbol name, into procedures the ke
 | `console_write(s: string)` | Send text to the platform's console (may drop it if there is none) |
 | `halt(code: u32) -> !` | End the run: in the emulator, exit with `code`; on the device, reboot |
 | `reboot() -> !` | Reset the chip |
+| `init_interrupts()` | All interrupt lines off, routed to IRQ |
+| `enable_interrupt(n, handler)` | Call `handler` from the IRQ whenever interrupt line `n` is active |
+| `handle_interrupts()` | Run the handlers of all active lines (called by `kernel_irq`) |
+| `init_timers()` | Start the microsecond clock and prepare the alarm |
+| `clock_us() -> u32` | Microseconds since `init_timers` (wraps after about 71 minutes) |
+| `set_alarm(delay_us, handler)` | Call `handler` once, `delay_us` microseconds from now, from the IRQ |
 | `init_memory()` | Set up the memory map and turn on the MMU, caches and exception vectors. Called first in `kmain` |
 
 Also provided by the platform folder:
@@ -29,7 +36,7 @@ Also provided by the platform folder:
   (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). Like the kernel, it exports `kmain`
   and `kernel_exception`.
 - `kernel.ld`: the memory layout. Must define `__stack_top`, `__exception_stack_top`,
-  `__bss_start`, `__bss_end`, and `__readonly_end` (end of code and constants, 4 KB-aligned);
+  `__irq_stack_top`, `__bss_start`, `__bss_end`, and `__readonly_end` (end of code and constants, 4 KB-aligned);
   place the `.text.start` section first, and `.text.vectors` at the start of a 4 KB page.
 
 ## `arch:cpu`
@@ -43,6 +50,7 @@ for CPU-only operations (later: interrupt masking, context switch).
 | `map_sections(...)`, `use_page_table(...)`, `map_pages(...)` | Fill in the tables |
 | `map_vectors(table, pages)` | Map the exception vectors at `HIGH_VECTORS` |
 | `enable_mmu(table)` | Turn on the MMU and caches with that table (on ARM926 also high vectors and alignment checking) |
+| `enable_interrupts()`, `disable_interrupts()` | Unmask or mask IRQ in the CPU |
 | `control_register() -> u32`, `CR_*` | Read the CPU control register, and its bits |
 | `spin(count: u32)` | Busy-wait by counting; the duration depends on clock speed and caches |
 | `vector_table` (assembly) | Exception vectors; each entry saves an `Exception_Frame` and calls `kernel_exception` |

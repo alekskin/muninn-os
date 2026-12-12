@@ -108,10 +108,32 @@ microsecond timer (timer E) and SDRAM refresh.
 - **Watchdog:** `WDTCON` at `0x3C800000`, counter at `+4`. `WDTCON = 0x100000` = immediate reset
   [unverified]. Timeout/prescaler semantics unknown: needed for self-rebooting test images.
 
+## Interrupt controllers [observed]
+- **[device: alarm test, 2026-12-12]** timer F's interrupt reaches the CPU through VIC0 line 7,
+  with the setup below: 10,000 alarms of 1 ms, each acknowledged through `TSTAT`, took about
+  10 s (hand-timed).
+- Two ARM PL192-type VICs: VIC0 `0x38E00000` (lines 0–31) and VIC1 `0x38E01000` (lines 32–63,
+  chained into VIC0). Registers: `IRQSTATUS` +0x000 (active and enabled lines), `INTSELECT`
+  +0x00C (1 = FIQ), `INTENABLE` +0x010 and `INTENCLEAR` +0x014 (write 1s), `VICADDRESS` +0xF00
+  (a write ends the "being served" state; may be left set by the boot ROM).
+- The status bit stays set as long as the device holds its line: each handler must clear the
+  device's own interrupt status.
+
 ## Timers [observed]
+- **[device: alarm test, 2026-12-12]** timers E and F configured as below (clock gate on, ÷1 of
+  the 12 MHz crystal, `PRE` = 11) count at about 1 MHz, and `TSTAT` bits 18–16 acknowledge F.
+- Eight timers A–H. A–D are 16-bit, their interrupt status in their own `CON` (bits 16–18),
+  interrupt line 8. E–H are 32-bit, status in `TSTAT`, interrupt line 7.
+- Per timer (A at +0x00, stride 0x20; E at +0xA0, F at +0xC0): `CON` +0x00 (bits 14–12 interrupt
+  enables INTOVF/INT1/INT0, bits 10–8 clock select (4 = ÷1, E–H only), bit 6 = 12 MHz crystal
+  as source, bits 5–4 mode, 0 = interval), `CMD` +0x04 (bit 0 start, bit 1 clear: counter to 0
+  and load DATA0), `DATA0` +0x08 (INT0 when the count reaches it, then restart), `PRE` +0x10
+  (divide by PRE + 1), `CNT` +0x14 (counts up).
+- Clock gate of the timer block: `PWRCON1` `0x3C50004C` bit 5, 0 = clock on.
 - Base `0x3C700000`. Timer E is the free-running **1 MHz microsecond counter**: `TECON` +0xA0
   (source EClk), `TECMD` +0xA4, `TEDATA0` +0xA8, `TEPRE` +0xB0 (prescaler 11 → 12 MHz/12).
-- `TSTAT` `0x3C700118`: interrupt status, write-1-to-clear.
+- `TSTAT` `0x3C700118`: interrupt status of E–H, 3 bits each (E 26–24, F 18–16, G 10–8, H 2–0),
+  write-1-to-clear. Emulator: without this acknowledgement the IRQ storms and nothing else runs.
 - `0x3C710000`: read alias of the pending status of the 32-bit timers. Ack by reading it and
   writing the value to `TSTAT`. Not acking = **interrupt storm**.
 

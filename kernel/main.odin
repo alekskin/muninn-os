@@ -4,6 +4,7 @@ package kernel
 import "base:intrinsics"
 import "base:runtime"
 
+import "arch:cpu"
 import "platform:hal"
 
 // Entry from start.S. Assembly can't pass Odin's hidden `context`, so we build it here.
@@ -43,6 +44,11 @@ main :: proc() -> ! {
 	print("heartbeat: ")
 	print_uint(intrinsics.volatile_load(&heartbeat))
 	println()
+
+	hal.init_interrupts()
+	hal.init_timers()
+	cpu.enable_interrupts()
+	alarm_test()
 
 	fault_test()
 	hal.halt(0)
