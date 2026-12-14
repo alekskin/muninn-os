@@ -12,15 +12,23 @@ import "platform:hal"
 kmain :: proc "c" () -> ! {
 	hal.init_memory() // MMU, caches and exception vectors
 
-	context = runtime.default_context()
-	context.assertion_failure_proc = assertion_failure
-	context.random_generator = {} // its state is thread-local, which we don't support yet
+	context = kernel_context()
 	main()
+}
+
+// Odin's hidden `context`, for code that has no caller to pass one: kmain and
+// the start of every thread.
+kernel_context :: proc "contextless" () -> runtime.Context {
+	c := runtime.default_context()
+	c.assertion_failure_proc = assertion_failure
+	c.random_generator = {} // its state is thread-local, which we don't support yet
+	return c
 }
 
 // Defined in the platform's kernel.ld. They have no contents: only take their address.
 foreign _ {
-	__stack_top: u8
+	__stack_top:    u8
+	__stack_bottom: u8
 	__bss_start: u8
 	__bss_end:   u8
 }
@@ -45,10 +53,12 @@ main :: proc() -> ! {
 	print_uint(intrinsics.volatile_load(&heartbeat))
 	println()
 
+	init_threads()
 	hal.init_interrupts()
 	hal.init_timers()
 	cpu.enable_interrupts()
 	alarm_test()
+	thread_test()
 
 	fault_test()
 	hal.halt(0)

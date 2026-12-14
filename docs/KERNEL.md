@@ -96,6 +96,9 @@ Thread states: **running** (has the CPU), **ready** (wants the CPU, waiting for 
 - **Kernel objects are static or come from fixed-size pools; the kernel has no heap.**
   - Static (global variables): objects known at build time, such as the threads and their
     stacks. Every byte is visible in the linker map and nothing can fail at run time.
+    A thread's record and stack belong to the code that creates it (globals passed to
+    `thread_create`); the kernel links every thread into its own list. The boot flow becomes
+    the thread "main", on the boot stack.
   - Pools: objects created and destroyed at run time (messages, timers). A pool is an array of
     equal slots: constant-time allocation, no fragmentation, a fixed maximum count.
   - A general heap is avoided in the kernel: free memory fragments over days of uptime, allocation

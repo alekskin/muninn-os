@@ -35,13 +35,14 @@ Also provided by the platform folder:
 - `probe/` (S5L8702): device probes, a separate tiny program built instead of the kernel
   (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). Like the kernel, it exports `kmain`
   and `kernel_exception`.
-- `kernel.ld`: the memory layout. Must define `__stack_top`, `__exception_stack_top`,
+- `kernel.ld`: the memory layout. Must define `__stack_bottom` and `__stack_top` (the boot stack,
+  which becomes the thread "main"'s), `__exception_stack_top`,
   `__irq_stack_top`, `__bss_start`, `__bss_end`, and `__readonly_end` (end of code and constants, 4 KB-aligned);
   place the `.text.start` section first, and `.text.vectors` at the start of a 4 KB page.
 
 ## `arch:cpu`
 What is true for any chip with this CPU core. Used by the platform's `hal`, and by the kernel
-for CPU-only operations (later: interrupt masking, context switch).
+for CPU-only operations (interrupt masking, context switch).
 
 | Name | Does |
 |---|---|
@@ -52,6 +53,8 @@ for CPU-only operations (later: interrupt masking, context switch).
 | `enable_mmu(table)` | Turn on the MMU and caches with that table (on ARM926 also high vectors and alignment checking) |
 | `enable_interrupts()`, `disable_interrupts()` | Unmask or mask IRQ in the CPU |
 | `control_register() -> u32`, `CR_*` | Read the CPU control register, and its bits |
+| `switch_context(save_sp, new_sp)` | Save this thread's registers on its stack and its stack pointer in `save_sp^`, then continue the thread whose saved stack pointer is `new_sp` |
+| `initial_stack(top, start) -> uintptr` | Prepare a new thread's stack so its first `switch_context` starts `start`; returns the stack pointer to save |
 | `spin(count: u32)` | Busy-wait by counting; the duration depends on clock speed and caches |
 | `vector_table` (assembly) | Exception vectors; each entry saves an `Exception_Frame` and calls `kernel_exception` |
 | `Exception`, `Exception_Frame` | The exception kinds and the registers saved on entry |

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /*
- * cpu.S: small CPU operations called from Odin (declared in cpu.odin).
+ * cpu.S: small CPU operations called from Odin (declared in cpu.odin and
+ * thread.odin).
  * All follow the ARM calling convention: arguments in r0..., result in r0,
  * and r0-r3 and r12 may be changed freely.
  */
@@ -76,6 +77,29 @@ cpu_disable_interrupts:
     orr     r0, r0, #PSR_I
     msr     cpsr_c, r0
     bx      lr
+
+/*
+ * void cpu_switch_context(uintptr *save_sp, uintptr new_sp)
+ *
+ * Stop running this thread and continue another one. The registers a called
+ * procedure must preserve (r4-r11) and the return address (lr) go onto this
+ * thread's stack, and the stack pointer is saved in *save_sp. Then the other
+ * thread's stack pointer is loaded and its registers popped: the last one,
+ * its saved lr, goes into pc, so the other thread returns from the
+ * cpu_switch_context call it made earlier. r0-r3 and r12 need no saving: the
+ * caller expects any call to change them.
+ *
+ * A new thread has never called this. Its stack is prepared by
+ * initial_stack (thread.odin) in the same layout, with the thread's start
+ * procedure as the return address.
+ */
+    .section .text.cpu_switch_context, "ax"
+    .global cpu_switch_context
+cpu_switch_context:
+    push    {r4-r11, lr}           /* 9 words */
+    str     sp, [r0]
+    mov     sp, r1
+    pop     {r4-r11, pc}
 
 /* u32 cpu_control_register(void): CP15 c1, the control register. */
     .section .text.cpu_control_register, "ax"

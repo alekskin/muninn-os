@@ -42,6 +42,8 @@
 - **Alarm test:** every run counts 1 ms alarms for one second of clock time and prints e.g.
   `1000 alarms in 1000000 us`. `-define:ALARM_TEST_SECONDS=<n>` makes it longer, e.g. 10 for a
   device run that should reboot after about 10 seconds.
+- **Thread test:** two threads count to 1000, yielding after each step, and every run prints
+  `threads: a 1000, b 1000, handovers 2000` (2000: they took turns at every step).
 - **Device probes:** `./build.sh --probe <question>` builds `build/probe-<question>.img1`, a
   separate tiny program instead of the kernel (`platform/s5l8702/probe/`). It answers one yes/no
   question about the state the device starts our code in, then reboots: **after a
