@@ -80,6 +80,12 @@ thread_exit :: proc() -> ! {
 	panic("a finished thread ran again")
 }
 
+// Defined in the platform's kernel.ld. It has no contents: only take its address.
+foreign _ {
+	@(private = "file")
+	__stack_bottom: u8
+}
+
 @(private = "file") main_thread: Thread
 @(private = "file") current:     ^Thread
 

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-package kernel
+package tests
+
+import "../kernel"
 
 // Threads a and b each count to THREAD_TEST_ROUNDS, yielding after every step.
 // If they take turns, every step comes right after a step of the other thread:
@@ -7,22 +9,26 @@ package kernel
 THREAD_TEST_ROUNDS :: 1000
 
 thread_test :: proc() {
-	thread_create(&thread_a, "a", stack_a[:], counter_a)
-	thread_create(&thread_b, "b", stack_b[:], counter_b)
+	kernel.thread_create(&thread_a, "a", stack_a[:], counter_a)
+	kernel.thread_create(&thread_b, "b", stack_b[:], counter_b)
 	for thread_a.state != .Finished || thread_b.state != .Finished {
-		yield()
+		kernel.yield()
 	}
 
-	print("threads: a ")
-	print_uint(count_a)
-	print(", b ")
-	print_uint(count_b)
-	print(", handovers ")
-	print_uint(handovers)
-	println()
+	kernel.print("threads: a ")
+	kernel.print_uint(count_a)
+	kernel.print(", b ")
+	kernel.print_uint(count_b)
+	kernel.print(", handovers ")
+	kernel.print_uint(handovers)
+	kernel.println()
+
+	assert(count_a == THREAD_TEST_ROUNDS, "thread a didn't finish counting")
+	assert(count_b == THREAD_TEST_ROUNDS, "thread b didn't finish counting")
+	assert(handovers == 2 * THREAD_TEST_ROUNDS, "the threads didn't take turns")
 }
 
-@(private = "file") thread_a, thread_b: Thread
+@(private = "file") thread_a, thread_b: kernel.Thread
 @(private = "file") stack_a, stack_b:   [4096]u8
 @(private = "file") count_a, count_b:   u32
 @(private = "file") handovers:          u32
@@ -46,6 +52,6 @@ count_to :: proc(count: ^u32) {
 		}
 		last_counter = count
 		count^ += 1
-		yield()
+		kernel.yield()
 	}
 }

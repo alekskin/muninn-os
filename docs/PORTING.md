@@ -12,9 +12,11 @@ Supporting a new CPU or chip means a new folder that provides everything below. 
 mismatched procedure is a build error. Dependencies only point down: the kernel uses `hal` (chip
 things) and `cpu` (CPU things); `hal` uses `cpu`; neither ever imports the kernel.
 
-The only calls upwards are from assembly, by symbol name, into procedures the kernel exports:
-`kmain` (after startup), `kernel_irq()` (on IRQ; returns to the interrupted code) and
-`kernel_exception(kind, frame)` (on any other exception).
+The kernel is a library. The programs built on it are `main/` (the OS itself) and `tests/`.
+
+The only calls upwards are from assembly, by symbol name: `kmain` (after startup), which the
+program exports, and two procedures the kernel exports, `kernel_irq()` (on IRQ; returns to the
+interrupted code) and `kernel_exception(kind, frame)` (on any other exception).
 
 ## `platform:hal`
 | Procedure | Does |
@@ -28,13 +30,13 @@ The only calls upwards are from assembly, by symbol name, into procedures the ke
 | `init_timers()` | Start the microsecond clock and prepare the alarm |
 | `clock_us() -> u32` | Microseconds since `init_timers` (wraps after about 71 minutes) |
 | `set_alarm(delay_us, handler)` | Call `handler` once, `delay_us` microseconds from now, from the IRQ |
-| `init_memory()` | Set up the memory map and turn on the MMU, caches and exception vectors. Called first in `kmain` |
+| `init_memory()` | Set up the memory map and turn on the MMU, caches and exception vectors. Called first in `kernel.start` |
 
 Also provided by the platform folder:
 - `mkimg1/` (S5L8702): host tool wrapping `kernel.bin` into the image format the boot loader expects.
 - `probe/` (S5L8702): device probes, a separate tiny program built instead of the kernel
-  (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). Like the kernel, it exports `kmain`
-  and `kernel_exception`.
+  (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). It doesn't use the kernel, so it exports
+  `kmain`, `kernel_irq` and `kernel_exception` itself.
 - `kernel.ld`: the memory layout. Must define:
   - `__readonly_end`: end of code and constants, 4 KB-aligned;
   - `__stack_bottom` and `__stack_top`: the boot stack, which becomes the thread "main"'s. Place it

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-package kernel
+package tests
 
 import "base:intrinsics"
 
-// Build with -define:FAULT_TEST=<name> to end the run with a deliberate fault.
+import "../kernel"
+
+// Build with -define:FAULT_TEST=<name> to run one deliberate fault instead of the tests.
 FAULT_TEST :: #config(FAULT_TEST, "")
 
 fault_test :: proc() {
@@ -14,11 +16,11 @@ fault_test :: proc() {
 	} else when FAULT_TEST == "alignment" {
 		words := [2]u32{0x11223344, 0x55667788}
 		p := (^u32)(uintptr(&words[0]) + 1)
-		println_hex(uintptr(intrinsics.volatile_load(p)))
+		kernel.println_hex(uintptr(intrinsics.volatile_load(p)))
 	} else when FAULT_TEST == "bounds" {
 		a := [4]u8{1, 2, 3, 4}
-		i := intrinsics.volatile_load(&heartbeat) // not known at compile time
-		println_hex(uintptr(a[i]))
+		i := intrinsics.volatile_load(&one_thousand)
+		kernel.println_hex(uintptr(a[i]))
 	} else when FAULT_TEST == "null_call" {
 		f := intrinsics.volatile_load(&null_proc) // nil, but not known at compile time
 		f()
@@ -28,15 +30,14 @@ fault_test :: proc() {
 		f()
 	} else when FAULT_TEST == "null_read" {
 		p := intrinsics.volatile_load(&null_pointer)
-		println_hex(uintptr(intrinsics.volatile_load(p)))
+		kernel.println_hex(uintptr(intrinsics.volatile_load(p)))
 	} else when FAULT_TEST == "write_code" {
 		p := (^u32)(rawptr(fault_test)) // the first instruction of this procedure
 		intrinsics.volatile_store(p, 0)
 	} else when FAULT_TEST == "stack_overflow" {
 		recurse(0)
 	} else when FAULT_TEST == "assert" {
-		count := intrinsics.volatile_load(&heartbeat)
-		assert(count == 0, "heartbeat should be zero")
+		assert(intrinsics.volatile_load(&one_thousand) == 0, "deliberate failure")
 	} else when FAULT_TEST == "panic" {
 		panic("deliberate panic")
 	} else when FAULT_TEST != "" {
@@ -44,6 +45,7 @@ fault_test :: proc() {
 	}
 }
 
+one_thousand: u32 = 1000 // read as volatile: not known at compile time
 null_proc: proc "c" ()
 null_pointer: ^u32
 undefined_thumb: u32 = 0xDE00_DE00 // two undefined Thumb instructions

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The kernel's tests: a program of its own, built instead of main/ with
+// ./build.sh --tests. Each test asserts its result, so a failure ends the run
+// there. ./test.sh runs everything and checks the output.
+package tests
+
+import "../kernel"
+import "platform:hal"
+
+// Entry from start.S.
+@(export)
+kmain :: proc "c" () -> ! {
+	context = kernel.start()
+
+	when FAULT_TEST != "" {
+		fault_test()
+		kernel.println("the fault test didn't fault")
+	} else {
+		alarm_test()
+		alarm_replace_test()
+		thread_test()
+		kernel.println("all tests passed")
+	}
+	hal.halt(0)
+}

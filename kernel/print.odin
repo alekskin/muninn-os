@@ -38,3 +38,8 @@ print_uint :: proc "contextless" (v: u32) {
 	}
 	print(string(buf[i:]))
 }
+
+println_hex :: proc "contextless" (v: uintptr) {
+	print_hex(u32(v))
+	println()
+}

@@ -37,16 +37,23 @@
   (`swi 0x123456`). It needs `MUNINN_EMU` (the emulator binary), set in the environment or in
   a git-ignored `local.env`. `./run.sh --gdb` starts halted with a GDB server on :1234.
   `./run.sh --device` runs the device build with semihosting off and stops at the chip reset.
-  Further arguments go to `build.sh`, e.g. `./run.sh -define:FAULT_TEST=trap` ends the run
-  with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `odd_call`, `null_read`,
+  Further arguments go to `build.sh`, e.g. `./run.sh --tests -define:FAULT_TEST=trap` ends
+  the run with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `odd_call`, `null_read`,
   `write_code`, `stack_overflow`, `assert`, `panic`) to check fault reports.
-- **Alarm test:** every run counts 1 ms alarms for one second of clock time and prints e.g.
-  `1000 alarms in 1000000 us`. `-define:ALARM_TEST_SECONDS=<n>` makes it longer, e.g. 10 for a
-  device run that should reboot after about 10 seconds.
-- **Alarm replacement test:** an alarm that ran out while interrupts were masked is replaced by a
-  20 ms one. Every run prints e.g. `replaced alarm: fired 1 time(s), after 20000 us`.
-- **Thread test:** two threads count to 1000, yielding after each step, and every run prints
-  `threads: a 1000, b 1000, handovers 2000` (2000: they took turns at every step).
+- **Tests:** `./test.sh` runs everything below in the emulator and checks the results; it exits with
+  1 if anything fails. Run it before every commit.
+  - The kernel's own tests, a separate program (`tests/`, built with `./build.sh --tests`, run alone
+    with `./run.sh --tests`). Each one asserts its result, so a
+    failure ends the run with exit code 1; a full pass ends with `all tests passed`.
+    - Alarm: 1 ms alarms for one second of clock time. `-define:ALARM_TEST_SECONDS=<n>` makes it
+      longer, e.g. 10 for a device run (`./build.sh --tests --device` writes `build/tests.img1`) that
+      should reboot after about 10 seconds.
+    - Alarm replacement: an alarm that ran out while interrupts were masked is replaced by a 20 ms
+      one; only the new one may fire.
+    - Threads: two threads count to 1000, yielding after each step, and must take turns.
+  - Every `FAULT_TEST`, one run each, checking that the right report appears.
+  - The OS itself (`main/`), also as the device build (which has no output: only that it ends with a chip reset), and that all device
+    probes build.
 - **Device probes:** `./build.sh --probe <question>` builds `build/probe-<question>.img1`, a
   separate tiny program instead of the kernel (`platform/s5l8702/probe/`). It answers one yes/no
   question about the state the device starts our code in, then reboots: **after a

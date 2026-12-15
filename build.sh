@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# build.sh: build the kernel image (or a device probe).
+# build.sh: build the OS (or the kernel's tests, or a device probe).
 #
-# Outputs (in build/; NAME is "kernel", or "probe-<question>" for a probe):
+# Outputs (in build/; NAME is "kernel", "tests", or "probe-<question>"):
 #   NAME.elf   linked image with symbols: for the emulator and GDB
 #   NAME.bin   raw bytes of the image, as they'll sit in SDRAM from 0x08000800
 #   NAME.lst   full disassembly, handy for learning what the compiler did
@@ -11,7 +11,8 @@
 #
 # ./build.sh                     emulator build (debug output via semihosting)
 # ./build.sh --device            device build: no semihosting, ends with a reboot
-# ./build.sh --probe <question>  device probe instead of the kernel (docs/TOOLCHAIN.md)
+# ./build.sh --tests [--device]  the kernel's tests instead (docs/TOOLCHAIN.md)
+# ./build.sh --probe <question>  a device probe instead (docs/TOOLCHAIN.md)
 # Extra arguments go to the Odin compiler.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,10 +22,16 @@ cd "$(dirname "$0")"
 ARCH=arm926         # the CPU core: arch/$ARCH
 PLATFORM=s5l8702    # the chip and board: platform/$PLATFORM
 
-# What to build: the kernel, or a probe (a separate tiny program, same layers).
-PACKAGE=kernel
+# What to build: the OS (main/), the kernel's tests (tests/), or a probe. The
+# first two are small programs on top of kernel/; a probe doesn't use it.
+PACKAGE=main
 NAME=kernel
 DEVICE=0
+if [ "${1:-}" = --tests ]; then
+    shift
+    PACKAGE=tests
+    NAME=tests
+fi
 case "${1:-}" in
 --device)
     shift

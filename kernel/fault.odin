@@ -39,7 +39,7 @@ kernel_exception :: proc "c" (kind: cpu.Exception, frame: ^cpu.Exception_Frame) 
 	hal.halt(1)
 }
 
-// Installed as context.assertion_failure_proc in kmain: assert and panic end here.
+// Installed as context.assertion_failure_proc in kernel_context: assert and panic end here.
 assertion_failure :: proc(prefix, message: string, loc: runtime.Source_Code_Location) -> ! {
 	println()
 	print("*** ")

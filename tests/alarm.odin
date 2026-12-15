@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-package kernel
+package tests
 
 import "base:intrinsics"
 
+import "../kernel"
 import "arch:cpu"
 import "platform:hal"
 
@@ -11,6 +12,7 @@ import "platform:hal"
 ALARM_TEST_SECONDS :: #config(ALARM_TEST_SECONDS, 1)
 ALARM_PERIOD_US    :: 1000
 ALARM_TARGET       :: ALARM_TEST_SECONDS * 1_000_000 / ALARM_PERIOD_US
+ALARM_TOLERANCE_US :: 1000 // how late an alarm may be
 GIVE_UP_ROUNDS     :: 2_000_000_000 // about a minute or more on the device
 
 alarm_test :: proc() {
@@ -22,10 +24,15 @@ alarm_test :: proc() {
 	for rounds: u32 = 0; intrinsics.volatile_load(&alarm_count) < ALARM_TARGET && rounds < GIVE_UP_ROUNDS; rounds += 1 {}
 	elapsed := hal.clock_us() - start
 
-	print_uint(intrinsics.volatile_load(&alarm_count))
-	print(" alarms in ")
-	print_uint(elapsed)
-	println(" us")
+	kernel.print_uint(intrinsics.volatile_load(&alarm_count))
+	kernel.print(" alarms in ")
+	kernel.print_uint(elapsed)
+	kernel.println(" us")
+
+	expected: u32 = ALARM_TARGET * ALARM_PERIOD_US
+	assert(intrinsics.volatile_load(&alarm_count) == ALARM_TARGET, "wrong number of alarms")
+	assert(elapsed >= expected, "alarms came too early")
+	assert(elapsed < expected + ALARM_TOLERANCE_US, "alarms came too late")
 }
 
 @(private = "file") alarm_count: u32
@@ -61,11 +68,17 @@ alarm_replace_test :: proc() {
 	cpu.enable_interrupts()
 	for hal.clock_us() - start < 2 * NEW_ALARM_US {}
 
-	print("replaced alarm: fired ")
-	print_uint(intrinsics.volatile_load(&fired_count))
-	print(" time(s), after ")
-	print_uint(intrinsics.volatile_load(&fired_at) - start)
-	println(" us")
+	count := intrinsics.volatile_load(&fired_count)
+	delay := intrinsics.volatile_load(&fired_at) - start
+	kernel.print("replaced alarm: fired ")
+	kernel.print_uint(count)
+	kernel.print(" time(s), after ")
+	kernel.print_uint(delay)
+	kernel.println(" us")
+
+	assert(count == 1, "the new alarm must fire exactly once")
+	assert(delay >= NEW_ALARM_US, "the new alarm came too early")
+	assert(delay < NEW_ALARM_US + ALARM_TOLERANCE_US, "the new alarm came too late")
 }
 
 @(private = "file") fired_count: u32
