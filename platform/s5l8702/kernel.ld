@@ -10,10 +10,12 @@
  * Layout, low to high addresses:
  *   .text    code (_start first), the vector table on its own 4 KB page
  *   .rodata  constants
- *            -- 4 KB boundary: above is read-only once the MMU is on --
+ *            -- 4 KB boundary: everything above this line in the list is
+ *               read-only once the MMU is on --
+ *   .stack   the main stack; SP starts at __stack_top
  *   .data    initialised globals (already in place: load address == run address)
  *   .bss     zero-initialised globals (start.S clears them)
- *   .stack   the boot/kernel stack; SP starts at __stack_top
+ *   .exception_stack, .irq_stack
  */
 
 ENTRY(_start)
@@ -48,23 +50,27 @@ SECTIONS
         __readonly_end = .;
     } > SDRAM
 
+    /*
+     * The main stack. Directly below it is read-only memory, so growing past
+     * its end faults at once instead of overwriting globals.
+     * NOLOAD: takes address space but needs no contents from the image file.
+     * The AAPCS requires SP to be 8-byte aligned at every public call.
+     */
+    .stack (NOLOAD) : ALIGN(8) {
+        __stack_bottom = .;
+        . += STACK_SIZE;
+        __stack_top = .;
+    } > SDRAM
+
     .data : ALIGN(4) {
         *(.data .data.*)
     } > SDRAM
 
-    /* NOLOAD: takes address space but no bytes in the image file. */
     .bss (NOLOAD) : ALIGN(4) {
         __bss_start = .;
         *(.bss .bss.* COMMON)
         . = ALIGN(4);
         __bss_end = .;
-    } > SDRAM
-
-    /* The AAPCS requires SP to be 8-byte aligned at every public call. */
-    .stack (NOLOAD) : ALIGN(8) {
-        __stack_bottom = .;
-        . += STACK_SIZE;
-        __stack_top = .;
     } > SDRAM
 
     .exception_stack (NOLOAD) : ALIGN(8) {
@@ -77,7 +83,7 @@ SECTIONS
         __irq_stack_top = .;
     } > SDRAM
 
-    /* Everything after the stack is free SDRAM (a future heap / page frames). */
+    /* Everything after the stacks is free SDRAM (a future heap / page frames). */
     __free_memory_start = .;
 
     /*

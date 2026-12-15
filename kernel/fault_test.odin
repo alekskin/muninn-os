@@ -28,6 +28,8 @@ fault_test :: proc() {
 	} else when FAULT_TEST == "write_code" {
 		p := (^u32)(rawptr(fault_test)) // the first instruction of this procedure
 		intrinsics.volatile_store(p, 0)
+	} else when FAULT_TEST == "stack_overflow" {
+		recurse(0)
 	} else when FAULT_TEST == "assert" {
 		count := intrinsics.volatile_load(&heartbeat)
 		assert(count == 0, "heartbeat should be zero")
@@ -40,3 +42,11 @@ fault_test :: proc() {
 
 null_proc: proc "c" ()
 null_pointer: ^u32
+
+// Never ends: every call takes more stack. The read after the call keeps the
+// compiler from turning the recursion into a loop.
+recurse :: proc(depth: u32) -> u32 {
+	frame: [16]u32
+	intrinsics.volatile_store(&frame[0], depth)
+	return recurse(depth + 1) + intrinsics.volatile_load(&frame[0])
+}

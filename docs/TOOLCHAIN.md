@@ -38,7 +38,8 @@
   a git-ignored `local.env`. `./run.sh --gdb` starts halted with a GDB server on :1234.
   `./run.sh --device` runs the device build with semihosting off and stops at the chip reset.
   Further arguments go to `build.sh`, e.g. `./run.sh -define:FAULT_TEST=trap` ends the run
-  with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `null_read`, `write_code`, `assert`, `panic`) to check fault reports.
+  with a deliberate fault (`trap`, `prefetch`, `alignment`, `bounds`, `null_call`, `null_read`, `write_code`,
+  `stack_overflow`, `assert`, `panic`) to check fault reports.
 - **Alarm test:** every run counts 1 ms alarms for one second of clock time and prints e.g.
   `1000 alarms in 1000000 us`. `-define:ALARM_TEST_SECONDS=<n>` makes it longer, e.g. 10 for a
   device run that should reboot after about 10 seconds.

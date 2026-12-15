@@ -35,10 +35,13 @@ Also provided by the platform folder:
 - `probe/` (S5L8702): device probes, a separate tiny program built instead of the kernel
   (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). Like the kernel, it exports `kmain`
   and `kernel_exception`.
-- `kernel.ld`: the memory layout. Must define `__stack_bottom` and `__stack_top` (the boot stack,
-  which becomes the thread "main"'s), `__exception_stack_top`,
-  `__irq_stack_top`, `__bss_start`, `__bss_end`, and `__readonly_end` (end of code and constants, 4 KB-aligned);
-  place the `.text.start` section first, and `.text.vectors` at the start of a 4 KB page.
+- `kernel.ld`: the memory layout. Must define:
+  - `__readonly_end`: end of code and constants, 4 KB-aligned;
+  - `__stack_bottom` and `__stack_top`: the boot stack, which becomes the thread "main"'s. Place it
+    right above the read-only part, so an overflow faults;
+  - `__exception_stack_top`, `__irq_stack_top`, `__bss_start`, `__bss_end`.
+
+  Place the `.text.start` section first, and `.text.vectors` at the start of a 4 KB page.
 
 ## `arch:cpu`
 What is true for any chip with this CPU core. Used by the platform's `hal`, and by the kernel
