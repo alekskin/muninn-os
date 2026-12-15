@@ -56,6 +56,7 @@ clock_us :: proc "contextless" () -> u32 {
 // IRQ. Replaces an alarm that hasn't fired yet.
 set_alarm :: proc "contextless" (delay_us: u32, handler: Interrupt_Handler) {
 	write32(TIMER_F + TIMER_CMD, 0)
+	write32(TSTAT, TSTAT_F) // the old alarm may have just run out: forget it
 	alarm_handler = handler
 	write32(TIMER_F + TIMER_DATA0, delay_us)
 	write32(TIMER_F + TIMER_CMD, CMD_CLEAR | CMD_START)
@@ -66,8 +67,8 @@ set_alarm :: proc "contextless" (delay_us: u32, handler: Interrupt_Handler) {
 @(private)
 timer32_interrupt :: proc "contextless" () {
 	if read32(TSTAT) & TSTAT_F != 0 {
-		write32(TSTAT, TSTAT_F)          // acknowledge: the timer drops the line
 		write32(TIMER_F + TIMER_CMD, 0) // one alarm only: stop before it repeats
+		write32(TSTAT, TSTAT_F)         // then acknowledge: the timer drops the line
 		alarm_handler()
 	}
 }

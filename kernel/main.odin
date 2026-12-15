@@ -58,6 +58,7 @@ main :: proc() -> ! {
 	hal.init_timers()
 	cpu.enable_interrupts()
 	alarm_test()
+	alarm_replace_test()
 	thread_test()
 
 	fault_test()

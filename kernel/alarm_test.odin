@@ -3,6 +3,7 @@ package kernel
 
 import "base:intrinsics"
 
+import "arch:cpu"
 import "platform:hal"
 
 // A 1 ms alarm that re-arms itself, counted for ALARM_TEST_SECONDS of clock
@@ -42,4 +43,36 @@ on_alarm :: proc "contextless" () {
 	next_alarm += ALARM_PERIOD_US
 	delay := i32(next_alarm - hal.clock_us())
 	hal.set_alarm(u32(max(delay, 1)), on_alarm) // a deadline already passed: fire at once
+}
+
+REPLACED_ALARM_US :: 100
+NEW_ALARM_US      :: 20_000
+
+// Replaces an alarm that ran out while interrupts were masked. Only the new
+// one may fire, and on time.
+alarm_replace_test :: proc() {
+	cpu.disable_interrupts()
+	hal.set_alarm(REPLACED_ALARM_US, on_replace_alarm)
+	start := hal.clock_us()
+	for hal.clock_us() - start < 2 * REPLACED_ALARM_US {}
+
+	start = hal.clock_us()
+	hal.set_alarm(NEW_ALARM_US, on_replace_alarm)
+	cpu.enable_interrupts()
+	for hal.clock_us() - start < 2 * NEW_ALARM_US {}
+
+	print("replaced alarm: fired ")
+	print_uint(intrinsics.volatile_load(&fired_count))
+	print(" time(s), after ")
+	print_uint(intrinsics.volatile_load(&fired_at) - start)
+	println(" us")
+}
+
+@(private = "file") fired_count: u32
+@(private = "file") fired_at:    u32
+
+@(private = "file")
+on_replace_alarm :: proc "contextless" () {
+	intrinsics.volatile_store(&fired_count, intrinsics.volatile_load(&fired_count) + 1)
+	intrinsics.volatile_store(&fired_at, hal.clock_us())
 }
