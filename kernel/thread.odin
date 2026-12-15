@@ -19,7 +19,8 @@ Thread :: struct {
 MIN_STACK_SIZE :: 1024
 
 Thread_State :: enum {
-	Ready, // waiting for its turn
+	Unused, // not created yet: what a global record starts as
+	Ready,  // waiting for its turn
 	Running,
 	Finished,
 }
@@ -35,6 +36,7 @@ init_threads :: proc() {
 
 // The new thread runs entry once its turn comes; entry returning ends it.
 thread_create :: proc(t: ^Thread, name: string, stack: []u8, entry: proc()) {
+	assert(t.state == .Unused, "thread already created")
 	assert(len(stack) >= MIN_STACK_SIZE, "thread stack too small")
 	bottom := uintptr(raw_data(stack))
 	top := (bottom + uintptr(len(stack))) &~ 7 // the calling convention wants sp 8-byte aligned
