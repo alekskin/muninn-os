@@ -15,8 +15,8 @@ Thread :: struct {
 	next:  ^Thread, // the ring of all threads, in the order they take turns
 }
 
-// Smaller can't hold the guard words, the starting frame and a few calls.
-MIN_STACK_SIZE :: 256
+// Enough for a thread that does little, and for the report if it panics.
+MIN_STACK_SIZE :: 1024
 
 Thread_State :: enum {
 	Ready, // waiting for its turn
