@@ -56,11 +56,13 @@ cpu_enable_mmu:
     bx      lr
 
 /*
- * void cpu_enable_interrupts(void), void cpu_disable_interrupts(void)
+ * Masking IRQ: the I bit of the status register (cpsr). FIQ stays masked; we
+ * don't use it. ARMv5 has no single instruction for this, so: read cpsr,
+ * change the bit, write back the control byte.
  *
- * Unmask or mask IRQ: the I bit of the status register (cpsr). FIQ stays
- * masked; we don't use it. ARMv5 has no single instruction for this, so:
- * read cpsr, change the bit, write back the control byte.
+ * void cpu_enable_interrupts(void)         unmask
+ * u32  cpu_disable_interrupts(void)        mask; returns cpsr as it was before
+ * void cpu_restore_interrupts(u32 state)   back to what disable returned
  */
     .section .text.cpu_enable_interrupts, "ax"
     .global cpu_enable_interrupts
@@ -73,8 +75,14 @@ cpu_enable_interrupts:
     .section .text.cpu_disable_interrupts, "ax"
     .global cpu_disable_interrupts
 cpu_disable_interrupts:
-    mrs     r0, cpsr
-    orr     r0, r0, #PSR_I
+    mrs     r0, cpsr               /* the result: the old state */
+    orr     r1, r0, #PSR_I
+    msr     cpsr_c, r1
+    bx      lr
+
+    .section .text.cpu_restore_interrupts, "ax"
+    .global cpu_restore_interrupts
+cpu_restore_interrupts:
     msr     cpsr_c, r0
     bx      lr
 

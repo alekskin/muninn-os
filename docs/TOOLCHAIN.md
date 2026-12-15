@@ -48,6 +48,7 @@
     - Alarm: 1 ms alarms for one second of clock time. `-define:ALARM_TEST_SECONDS=<n>` makes it
       longer, e.g. 10 for a device run (`./build.sh --tests --device` writes `build/tests.img1`) that
       should reboot after about 10 seconds.
+    - Interrupt masking: a masked section inside another one must not unmask interrupts early.
     - Alarm replacement: an alarm that ran out while interrupts were masked is replaced by a 20 ms
       one; only the new one may fire.
     - Threads: two threads count to 1000, yielding after each step, and must take turns.

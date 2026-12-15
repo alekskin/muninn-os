@@ -56,7 +56,8 @@ for CPU-only operations (interrupt masking, context switch).
 | `map_sections(...)`, `use_page_table(...)`, `map_pages(...)` | Fill in the tables |
 | `map_vectors(table, pages)` | Map the exception vectors at `HIGH_VECTORS` |
 | `enable_mmu(table)` | Turn on the MMU and caches with that table (on ARM926 also high vectors and alignment checking) |
-| `enable_interrupts()`, `disable_interrupts()` | Unmask or mask IRQ in the CPU |
+| `enable_interrupts()` | Unmask IRQ in the CPU: once, at startup |
+| `disable_interrupts() -> u32`, `restore_interrupts(state)` | Mask IRQ around a critical section, then go back to the state before it. Pairs can be nested |
 | `control_register() -> u32`, `CR_*` | Read the CPU control register, and its bits |
 | `switch_context(save_sp, new_sp)` | Save this thread's registers on its stack and its stack pointer in `save_sp^`, then continue the thread whose saved stack pointer is `new_sp` |
 | `initial_stack(top, start) -> uintptr` | Prepare a new thread's stack so its first `switch_context` starts `start`; returns the stack pointer to save |

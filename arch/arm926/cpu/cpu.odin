@@ -5,8 +5,12 @@ foreign _ {
 	// cpu.S
 	@(link_name = "cpu_enable_interrupts")
 	enable_interrupts :: proc "c" () ---
-	@(link_name = "cpu_disable_interrupts")
-	disable_interrupts :: proc "c" () ---
+	// Returns the state before the call, for restore_interrupts. So a pair of
+	// them also works inside code that has already masked interrupts.
+	@(link_name = "cpu_disable_interrupts", require_results)
+	disable_interrupts :: proc "c" () -> u32 ---
+	@(link_name = "cpu_restore_interrupts")
+	restore_interrupts :: proc "c" (state: u32) ---
 	@(link_name = "cpu_control_register")
 	control_register :: proc "c" () -> u32 ---
 	@(link_name = "cpu_spin")

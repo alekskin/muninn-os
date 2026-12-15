@@ -58,14 +58,14 @@ NEW_ALARM_US      :: 20_000
 // Replaces an alarm that ran out while interrupts were masked. Only the new
 // one may fire, and on time.
 alarm_replace_test :: proc() {
-	cpu.disable_interrupts()
+	state := cpu.disable_interrupts()
 	hal.set_alarm(REPLACED_ALARM_US, on_replace_alarm)
 	start := hal.clock_us()
 	for hal.clock_us() - start < 2 * REPLACED_ALARM_US {}
 
 	start = hal.clock_us()
 	hal.set_alarm(NEW_ALARM_US, on_replace_alarm)
-	cpu.enable_interrupts()
+	cpu.restore_interrupts(state)
 	for hal.clock_us() - start < 2 * NEW_ALARM_US {}
 
 	count := intrinsics.volatile_load(&fired_count)
