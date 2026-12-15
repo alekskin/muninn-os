@@ -22,6 +22,10 @@ fault_test :: proc() {
 	} else when FAULT_TEST == "null_call" {
 		f := intrinsics.volatile_load(&null_proc) // nil, but not known at compile time
 		f()
+	} else when FAULT_TEST == "odd_call" {
+		// Calling an odd address switches the CPU to Thumb, which we never use.
+		f := transmute(proc "c" ())(uintptr(&undefined_thumb) | 1)
+		f()
 	} else when FAULT_TEST == "null_read" {
 		p := intrinsics.volatile_load(&null_pointer)
 		println_hex(uintptr(intrinsics.volatile_load(p)))
@@ -42,6 +46,7 @@ fault_test :: proc() {
 
 null_proc: proc "c" ()
 null_pointer: ^u32
+undefined_thumb: u32 = 0xDE00_DE00 // two undefined Thumb instructions
 
 // Never ends: every call takes more stack. The read after the call keeps the
 // compiler from turning the recursion into a loop.

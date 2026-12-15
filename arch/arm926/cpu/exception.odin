@@ -45,7 +45,9 @@ Fault :: struct {
 
 describe_fault :: proc "contextless" (kind: Exception, frame: ^Exception_Frame) -> (f: Fault) {
 	f.what = EXCEPTION_NAMES[kind]
-	if kind == .Undefined_Instruction && (^u32)(uintptr(frame.pc))^ == TRAP_INSTRUCTION {
+	// pc isn't always a multiple of 4: a call to a bad, odd address runs Thumb
+	// code. Reading there would fault again and hide the real fault.
+	if kind == .Undefined_Instruction && frame.pc % 4 == 0 && (^u32)(uintptr(frame.pc))^ == TRAP_INSTRUCTION {
 		f.what = "trap (Odin runtime check, panic or intrinsics.trap)"
 	}
 	f.pc = uintptr(frame.pc)
