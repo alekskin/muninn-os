@@ -39,11 +39,14 @@ SECTIONS
 
     .rodata : ALIGN(4) {
         *(.rodata .rodata.*)
+        /*
+         * Pages are 4 KB: the read-only part must end on a page boundary.
+         * Align inside the section: outside, only the symbol would move, and
+         * .data would still start right after the constants.
+         */
+        . = ALIGN(4K);
+        __readonly_end = .;
     } > SDRAM
-
-    /* Pages are 4 KB: the read-only part must end on a page boundary. */
-    . = ALIGN(4K);
-    __readonly_end = .;
 
     .data : ALIGN(4) {
         *(.data .data.*)
