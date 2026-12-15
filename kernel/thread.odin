@@ -83,7 +83,7 @@ thread_exit :: proc() -> ! {
 @(private = "file") main_thread: Thread
 @(private = "file") current:     ^Thread
 
-// A new thread's first switch "returns" here (see cpu.initial_stack).
+// A new thread's first switch leads here (see cpu.initial_stack).
 @(private = "file")
 thread_start :: proc "c" () -> ! {
 	context = kernel_context()

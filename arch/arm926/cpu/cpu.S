@@ -90,8 +90,8 @@ cpu_disable_interrupts:
  * caller expects any call to change them.
  *
  * A new thread has never called this. Its stack is prepared by
- * initial_stack (thread.odin) in the same layout, with the thread's start
- * procedure as the return address.
+ * initial_stack (thread.odin) in the same layout, with cpu_thread_entry as
+ * the return address.
  */
     .section .text.cpu_switch_context, "ax"
     .global cpu_switch_context
@@ -100,6 +100,18 @@ cpu_switch_context:
     str     sp, [r0]
     mov     sp, r1
     pop     {r4-r11, pc}
+
+/*
+ * Where every new thread begins; r4 = its start procedure (initial_stack put
+ * it there). lr still holds a return address of the previous thread. Nobody
+ * called this thread, so clear it: a debugger's backtrace then ends here
+ * instead of going on into the other thread.
+ */
+    .section .text.cpu_thread_entry, "ax"
+    .global cpu_thread_entry
+cpu_thread_entry:
+    mov     lr, #0
+    bx      r4
 
 /* u32 cpu_control_register(void): CP15 c1, the control register. */
     .section .text.cpu_control_register, "ax"
