@@ -8,6 +8,7 @@ import "arch:cpu"
 // The most important ready thread always runs; threads of equal priority take
 // turns. Priorities go from 0 to 31, bigger = more important.
 PRIORITY_LEVELS :: 32 // one bit each in ready_levels
+PRIORITY_IDLE   :: 0  // the idle thread only
 PRIORITY_MAIN   :: 16 // the thread "main": room for others above and below
 
 // Lets the other ready threads of the same priority run first. Returns when
@@ -44,10 +45,7 @@ make_ready :: proc(t: ^Thread) {
 @(private)
 run_next :: proc() {
 	check_guard(current)
-	if ready_levels == 0 {
-		panic("no thread left to run")
-	}
-
+	assert(ready_levels != 0, "no thread left to run, not even idle")
 	level := 31 - intrinsics.count_leading_zeros(ready_levels)
 	next := take_first(&ready[level])
 	if ready[level].first == nil {
@@ -59,6 +57,14 @@ run_next :: proc() {
 	current = next
 	if next != previous {
 		cpu.switch_context(&previous.sp, next.sp)
+	}
+}
+
+// Runs when no other thread can: the CPU sleeps until the next interrupt.
+@(private)
+run_idle :: proc() {
+	for {
+		cpu.wait_for_interrupt()
 	}
 }
 

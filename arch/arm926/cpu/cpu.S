@@ -87,6 +87,19 @@ cpu_restore_interrupts:
     bx      lr
 
 /*
+ * void cpu_wait_for_interrupt(void): the core sleeps until an interrupt
+ * arrives (ARM926EJ-S manual, CP15 register c7; the value written should be
+ * 0). If IRQ is unmasked, the interrupt is handled before this returns. If
+ * it's masked, the core wakes up too, and the interrupt stays pending.
+ */
+    .section .text.cpu_wait_for_interrupt, "ax"
+    .global cpu_wait_for_interrupt
+cpu_wait_for_interrupt:
+    mov     r0, #0
+    mcr     p15, 0, r0, c7, c0, 4
+    bx      lr
+
+/*
  * void cpu_switch_context(uintptr *save_sp, uintptr new_sp)
  *
  * Stop running this thread and continue another one. The registers a called

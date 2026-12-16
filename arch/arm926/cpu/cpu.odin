@@ -11,6 +11,8 @@ foreign _ {
 	disable_interrupts :: proc "c" () -> u32 ---
 	@(link_name = "cpu_restore_interrupts")
 	restore_interrupts :: proc "c" (state: u32) ---
+	@(link_name = "cpu_wait_for_interrupt")
+	wait_for_interrupt :: proc "c" () ---
 	@(link_name = "cpu_control_register")
 	control_register :: proc "c" () -> u32 ---
 	@(link_name = "cpu_spin")

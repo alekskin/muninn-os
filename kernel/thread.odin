@@ -26,11 +26,13 @@ Thread_State :: enum {
 }
 
 // The code running now (the boot flow) becomes the thread "main", on the
-// boot stack.
+// boot stack. Also creates the idle thread.
 init_threads :: proc() {
 	main_thread = {name = "main", state = .Running, priority = PRIORITY_MAIN}
 	main_thread.guard = place_guard(uintptr(&__stack_bottom))
 	current = &main_thread
+
+	thread_create(&idle_thread, "idle", PRIORITY_IDLE, idle_stack[:], run_idle)
 }
 
 // The new thread runs entry once its turn comes: at once if it's more important
@@ -63,6 +65,8 @@ foreign _ {
 }
 
 @(private = "file") main_thread: Thread
+@(private = "file") idle_thread: Thread
+@(private = "file") idle_stack:  [MIN_STACK_SIZE]u8
 
 // A new thread's first switch leads here (see cpu.initial_stack).
 @(private = "file")
