@@ -21,6 +21,7 @@ kmain :: proc "c" () -> ! {
 		interrupt_mask_test()
 		alarm_replace_test()
 		thread_test()
+		priority_test()
 		kernel.println("all tests passed")
 	}
 	hal.halt(0)

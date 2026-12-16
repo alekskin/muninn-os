@@ -9,8 +9,8 @@ import "../kernel"
 THREAD_TEST_ROUNDS :: 1000
 
 thread_test :: proc() {
-	kernel.thread_create(&thread_a, "a", stack_a[:], counter_a)
-	kernel.thread_create(&thread_b, "b", stack_b[:], counter_b)
+	kernel.thread_create(&thread_a, "a", kernel.PRIORITY_MAIN, stack_a[:], counter_a)
+	kernel.thread_create(&thread_b, "b", kernel.PRIORITY_MAIN, stack_b[:], counter_b)
 	for thread_a.state != .Finished || thread_b.state != .Finished {
 		kernel.yield()
 	}

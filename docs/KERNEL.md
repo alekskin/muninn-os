@@ -33,7 +33,8 @@ What the kernel must serve:
   thread woken by an interrupt takes over at once if its priority is higher than the running
   thread's. The audio thread is protected by design, not by every other thread remembering to
   yield. One bit per level in a 32-bit mask: `clz` finds the highest ready level in one
-  instruction.
+  instruction. A bigger
+  number is more important; 0 is for the idle thread, and the thread "main" has 16.
 - **Round-robin among ready threads of equal priority**, with a time slice of a few milliseconds
   (a slice much shorter than that would spend too much time switching).
   - A slice is a maximum: a thread that waits gives up the rest of it.

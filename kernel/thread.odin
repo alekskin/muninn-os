@@ -4,15 +4,15 @@ package kernel
 import "arch:cpu"
 
 // The record and the stack are provided by the code that creates the thread.
-// They must outlive the thread: global variables, never locals. The kernel
-// links every thread into one ring.
+// They must outlive the thread: global variables, never locals.
 Thread :: struct {
-	name:  string,
-	entry: proc(),
-	state: Thread_State,
-	sp:    uintptr, // saved stack pointer, while the thread isn't running
-	guard: [^]u32,  // the guard words at the bottom of its stack
-	next:  ^Thread, // the ring of all threads, in the order they take turns
+	name:     string,
+	entry:    proc(),
+	state:    Thread_State,
+	priority: int,
+	sp:       uintptr, // saved stack pointer, while the thread isn't running
+	guard:    [^]u32,  // the guard words at the bottom of its stack
+	next:     ^Thread, // the thread behind this one in its queue
 }
 
 // Enough for a thread that does little, and for the report if it panics.
@@ -28,55 +28,31 @@ Thread_State :: enum {
 // The code running now (the boot flow) becomes the thread "main", on the
 // boot stack.
 init_threads :: proc() {
-	main_thread = {name = "main", state = .Running}
+	main_thread = {name = "main", state = .Running, priority = PRIORITY_MAIN}
 	main_thread.guard = place_guard(uintptr(&__stack_bottom))
-	main_thread.next = &main_thread
 	current = &main_thread
 }
 
-// The new thread runs entry once its turn comes; entry returning ends it.
-thread_create :: proc(t: ^Thread, name: string, stack: []u8, entry: proc()) {
+// The new thread runs entry once its turn comes: at once if it's more important
+// than the current thread. entry returning ends it.
+thread_create :: proc(t: ^Thread, name: string, priority: int, stack: []u8, entry: proc()) {
 	assert(t.state == .Unused, "thread already created")
 	assert(len(stack) >= MIN_STACK_SIZE, "thread stack too small")
+	assert(priority >= 0 && priority < PRIORITY_LEVELS, "priority must be 0 to 31")
 	bottom := uintptr(raw_data(stack))
 	top := (bottom + uintptr(len(stack))) &~ 7 // the calling convention wants sp 8-byte aligned
 
-	t^ = {name = name, entry = entry, state = .Ready}
+	t^ = {name = name, entry = entry, priority = priority}
 	t.guard = place_guard(bottom)
 	t.sp = cpu.initial_stack(top, thread_start)
-	t.next = current.next // its turn comes right after the current thread
-	current.next = t
-}
-
-// Gives the CPU to the next ready thread in the ring. Returns at once if there
-// is none; otherwise when this thread's turn comes again.
-yield :: proc() {
-	check_guard(current)
-
-	next := current.next
-	for next != current && next.state != .Ready {
-		next = next.next
-	}
-	if next == current {
-		if current.state == .Finished {
-			panic("no thread left to run")
-		}
-		return
-	}
-
-	previous := current
-	if previous.state == .Running {
-		previous.state = .Ready
-	}
-	next.state = .Running
-	current = next
-	cpu.switch_context(&previous.sp, next.sp)
+	make_ready(t)
+	preempt()
 }
 
 // Ends the running thread for good.
 thread_exit :: proc() -> ! {
 	current.state = .Finished
-	yield()
+	run_next()
 	panic("a finished thread ran again")
 }
 
@@ -87,7 +63,6 @@ foreign _ {
 }
 
 @(private = "file") main_thread: Thread
-@(private = "file") current:     ^Thread
 
 // A new thread's first switch leads here (see cpu.initial_stack).
 @(private = "file")
@@ -111,7 +86,7 @@ place_guard :: proc(bottom: uintptr) -> [^]u32 {
 	return guard
 }
 
-@(private = "file")
+@(private)
 check_guard :: proc(t: ^Thread) {
 	for i in 0 ..< GUARD_WORDS {
 		if t.guard[i] != STACK_GUARD {

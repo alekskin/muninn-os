@@ -52,6 +52,7 @@
     - Alarm replacement: an alarm that ran out while interrupts were masked is replaced by a 20 ms
       one; only the new one may fire.
     - Threads: two threads count to 1000, yielding after each step, and must take turns.
+    - Priorities: threads created in mixed order must run by priority, and in line within a level.
   - Every `FAULT_TEST`, one run each, checking that the right report appears.
   - The OS itself (`main/`), also as the device build (which has no output: only that it ends with a chip reset), and that all device
     probes build.
