@@ -53,6 +53,8 @@
       one; only the new one may fire.
     - Threads: two threads count to 1000, yielding after each step, and must take turns.
     - Priorities: threads created in mixed order must run by priority, and in line within a level.
+    - Blocking: a blocked thread gets no turns, and none of 5000 wake-ups from interrupts, at uneven
+      moments, gets lost.
     - Sleep: the CPU sleeps until a 20 ms alarm and wakes up exactly once.
     - Idle: main ends, so only the idle thread is left; an alarm must still be handled.
   - Every `FAULT_TEST`, one run each, checking that the right report appears.

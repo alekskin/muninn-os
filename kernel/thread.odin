@@ -19,9 +19,10 @@ Thread :: struct {
 MIN_STACK_SIZE :: 1024
 
 Thread_State :: enum {
-	Unused, // not created yet: what a global record starts as
-	Ready,  // waiting for its turn
+	Unused,  // not created yet: what a global record starts as
+	Ready,   // waiting for its turn
 	Running,
+	Blocked, // waiting in some queue to be woken
 	Finished,
 }
 
@@ -47,12 +48,15 @@ thread_create :: proc(t: ^Thread, name: string, priority: int, stack: []u8, entr
 	t^ = {name = name, entry = entry, priority = priority}
 	t.guard = place_guard(bottom)
 	t.sp = cpu.initial_stack(top, thread_start)
+	state := cpu.disable_interrupts()
 	make_ready(t)
+	cpu.restore_interrupts(state)
 	preempt()
 }
 
 // Ends the running thread for good.
 thread_exit :: proc() -> ! {
+	_ = cpu.disable_interrupts() // this thread never gets to restore them
 	current.state = .Finished
 	run_next()
 	panic("a finished thread ran again")
@@ -71,6 +75,7 @@ foreign _ {
 // A new thread's first switch leads here (see cpu.initial_stack).
 @(private = "file")
 thread_start :: proc "c" () -> ! {
+	cpu.enable_interrupts() // the switch to here happened with them masked
 	context = kernel_context()
 	current.entry()
 	thread_exit()

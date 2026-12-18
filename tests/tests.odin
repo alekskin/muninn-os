@@ -22,6 +22,7 @@ kmain :: proc "c" () -> ! {
 		alarm_replace_test()
 		thread_test()
 		priority_test()
+		blocking_test()
 		sleep_test()
 		idle_test() // ends the run
 	}
