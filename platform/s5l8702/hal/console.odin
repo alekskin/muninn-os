@@ -8,7 +8,7 @@ SEMIHOSTING :: #config(SEMIHOSTING, true)
 
 // Device builds have nowhere to send text yet.
 console_write :: proc "contextless" (s: string) {
-	when SEMIHOSTING {
-		cpu.semihost_write(s)
-	}
+    when SEMIHOSTING {
+        cpu.semihost_write(s)
+    }
 }

@@ -14,10 +14,10 @@ PRIORITY_MAIN   :: 16 // the thread "main": room for others above and below
 // Lets the other ready threads of the same priority run first. Returns when
 // this thread's turn comes again, or at once if there are none.
 yield :: proc() {
-	state := cpu.disable_interrupts()
-	defer cpu.restore_interrupts(state)
-	make_ready(current)
-	run_next()
+    state := cpu.disable_interrupts()
+    defer cpu.restore_interrupts(state)
+    make_ready(current)
+    run_next()
 }
 
 // The current thread waits in q, using no CPU, until it's woken. Not for
@@ -25,21 +25,21 @@ yield :: proc() {
 // To check a condition first, mask interrupts around both the check and this
 // call, or a wake-up in between is missed.
 block :: proc(q: ^Thread_Queue) {
-	state := cpu.disable_interrupts()
-	defer cpu.restore_interrupts(state)
-	current.state = .Blocked
-	add_last(q, current)
-	run_next()
+    state := cpu.disable_interrupts()
+    defer cpu.restore_interrupts(state)
+    current.state = .Blocked
+    add_last(q, current)
+    run_next()
 }
 
 // Makes the first thread waiting in q ready; false if there is none. It only
 // gets in line: it runs at the next switch. Interrupt handlers may call this.
 wake_one :: proc "contextless" (q: ^Thread_Queue) -> bool {
-	state := cpu.disable_interrupts()
-	defer cpu.restore_interrupts(state)
-	found := q.first != nil
-	if found do make_ready(take_first(q))
-	return found
+    state := cpu.disable_interrupts()
+    defer cpu.restore_interrupts(state)
+    found := q.first != nil
+    if found do make_ready(take_first(q))
+    return found
 }
 
 @(private) current: ^Thread
@@ -48,20 +48,20 @@ wake_one :: proc "contextless" (q: ^Thread_Queue) -> bool {
 // it runs now; the current one stays first in line at its own level.
 @(private)
 preempt :: proc() {
-	state := cpu.disable_interrupts()
-	defer cpu.restore_interrupts(state)
-	if ready_levels >> u32(current.priority + 1) == 0 do return // nobody above us
-	current.state = .Ready
-	add_first(&ready[current.priority], current)
-	ready_levels |= 1 << u32(current.priority)
-	run_next()
+    state := cpu.disable_interrupts()
+    defer cpu.restore_interrupts(state)
+    if ready_levels >> u32(current.priority + 1) == 0 do return // nobody above us
+    current.state = .Ready
+    add_first(&ready[current.priority], current)
+    ready_levels |= 1 << u32(current.priority)
+    run_next()
 }
 
 @(private)
 make_ready :: proc "contextless" (t: ^Thread) {
-	t.state = .Ready
-	add_last(&ready[t.priority], t)
-	ready_levels |= 1 << u32(t.priority)
+    t.state = .Ready
+    add_last(&ready[t.priority], t)
+    ready_levels |= 1 << u32(t.priority)
 }
 
 // Switches to the first thread of the highest non-empty level. The current
@@ -70,28 +70,28 @@ make_ready :: proc "contextless" (t: ^Thread) {
 // with its own interrupt state: it restores it after its own call of this.
 @(private)
 run_next :: proc() {
-	check_guard(current)
-	assert(ready_levels != 0, "no thread left to run, not even idle")
-	level := 31 - intrinsics.count_leading_zeros(ready_levels)
-	next := take_first(&ready[level])
-	if ready[level].first == nil {
-		ready_levels &~= 1 << level
-	}
+    check_guard(current)
+    assert(ready_levels != 0, "no thread left to run, not even idle")
+    level := 31 - intrinsics.count_leading_zeros(ready_levels)
+    next := take_first(&ready[level])
+    if ready[level].first == nil {
+        ready_levels &~= 1 << level
+    }
 
-	previous := current
-	next.state = .Running
-	current = next
-	if next != previous {
-		cpu.switch_context(&previous.sp, next.sp)
-	}
+    previous := current
+    next.state = .Running
+    current = next
+    if next != previous {
+        cpu.switch_context(&previous.sp, next.sp)
+    }
 }
 
 // Runs when no other thread can: the CPU sleeps until the next interrupt.
 @(private)
 run_idle :: proc() {
-	for {
-		cpu.wait_for_interrupt()
-	}
+    for {
+        cpu.wait_for_interrupt()
+    }
 }
 
 @(private = "file") ready:        [PRIORITY_LEVELS]Thread_Queue
@@ -100,34 +100,34 @@ run_idle :: proc() {
 // Threads in line, linked through their records. A thread is in at most one
 // queue at a time: ready, or waiting for something.
 Thread_Queue :: struct {
-	first, last: ^Thread,
+    first, last: ^Thread,
 }
 
 @(private)
 add_last :: proc "contextless" (q: ^Thread_Queue, t: ^Thread) {
-	t.next = nil
-	if q.first == nil {
-		q.first = t
-	} else {
-		q.last.next = t
-	}
-	q.last = t
+    t.next = nil
+    if q.first == nil {
+        q.first = t
+    } else {
+        q.last.next = t
+    }
+    q.last = t
 }
 
 @(private)
 add_first :: proc "contextless" (q: ^Thread_Queue, t: ^Thread) {
-	t.next = q.first
-	if q.first == nil {
-		q.last = t
-	}
-	q.first = t
+    t.next = q.first
+    if q.first == nil {
+        q.last = t
+    }
+    q.first = t
 }
 
 // The queue must not be empty.
 @(private)
 take_first :: proc "contextless" (q: ^Thread_Queue) -> ^Thread {
-	t := q.first
-	q.first = t.next
-	t.next = nil
-	return t
+    t := q.first
+    q.first = t.next
+    t.next = nil
+    return t
 }

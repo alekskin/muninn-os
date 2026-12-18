@@ -24,37 +24,37 @@ Interrupt_Handler :: #type proc "contextless" ()
 // as being served, which would hold back lines of equal or lower priority;
 // the write to VIC_ADDRESS ends that.
 init_interrupts :: proc "contextless" () {
-	for vic in ([2]uintptr{VIC0, VIC1}) {
-		write32(vic + VIC_INT_ENABLE_CLEAR, 0xFFFF_FFFF)
-		write32(vic + VIC_INT_SELECT, 0)
-		write32(vic + VIC_ADDRESS, 0)
-	}
+    for vic in ([2]uintptr{VIC0, VIC1}) {
+        write32(vic + VIC_INT_ENABLE_CLEAR, 0xFFFF_FFFF)
+        write32(vic + VIC_INT_SELECT, 0)
+        write32(vic + VIC_ADDRESS, 0)
+    }
 }
 
 // Call handler whenever interrupt line n (0-63) is active.
 enable_interrupt :: proc "contextless" (n: int, handler: Interrupt_Handler) {
-	assert_contextless(handler != nil, "interrupt handler is nil")
-	handlers[n] = handler
-	vic := uintptr(n < 32 ? VIC0 : VIC1)
-	write32(vic + VIC_INT_ENABLE, 1 << u32(n % 32))
+    assert_contextless(handler != nil, "interrupt handler is nil")
+    handlers[n] = handler
+    vic := uintptr(n < 32 ? VIC0 : VIC1)
+    write32(vic + VIC_INT_ENABLE, 1 << u32(n % 32))
 }
 
 // Called on IRQ: run the handler of every active line. Each handler must make
 // its device drop the line, or the IRQ comes straight back.
 handle_interrupts :: proc "contextless" () {
-	dispatch(read32(VIC0 + VIC_IRQ_STATUS), 0)
-	dispatch(read32(VIC1 + VIC_IRQ_STATUS), 32)
+    dispatch(read32(VIC0 + VIC_IRQ_STATUS), 0)
+    dispatch(read32(VIC1 + VIC_IRQ_STATUS), 32)
 }
 
 // Visits only the set bits: 31 - clz is the number of the highest set bit.
 @(private)
 dispatch :: proc "contextless" (active: u32, first: int) {
-	active := active
-	for active != 0 {
-		bit := 31 - intrinsics.count_leading_zeros(active)
-		handlers[first + int(bit)]()
-		active &~= 1 << bit // handled: clear it
-	}
+    active := active
+    for active != 0 {
+        bit := 31 - intrinsics.count_leading_zeros(active)
+        handlers[first + int(bit)]()
+        active &~= 1 << bit // handled: clear it
+    }
 }
 
 @(private) handlers: [INTERRUPT_COUNT]Interrupt_Handler

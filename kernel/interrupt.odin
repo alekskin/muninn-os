@@ -6,5 +6,5 @@ import "platform:hal"
 // Called by the CPU's IRQ entry, with IRQs masked. Returns to the interrupted code.
 @(export)
 kernel_irq :: proc "c" () {
-	hal.handle_interrupts()
+    hal.handle_interrupts()
 }

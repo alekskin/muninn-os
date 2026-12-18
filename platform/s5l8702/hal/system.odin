@@ -9,16 +9,16 @@ import "arch:cpu"
 
 // Order verified on the device: watchdog off first, then the reset.
 reboot :: proc "contextless" () -> ! {
-	write32(WDTCON, 0)
-	write32(SWRCON, SWRCON_RESET)
-	for {}
+    write32(WDTCON, 0)
+    write32(SWRCON, SWRCON_RESET)
+    for {}
 }
 
 // Emulator: exits with `code`. Device: reboots (the code is lost).
 halt :: proc "contextless" (code: u32) -> ! {
-	when SEMIHOSTING {
-		cpu.semihost_exit(code)
-	} else {
-		reboot()
-	}
+    when SEMIHOSTING {
+        cpu.semihost_exit(code)
+    } else {
+        reboot()
+    }
 }

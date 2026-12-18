@@ -11,20 +11,20 @@ import "platform:hal"
 // Entry from start.S.
 @(export)
 kmain :: proc "c" () -> ! {
-	context = kernel.start()
+    context = kernel.start()
 
-	when FAULT_TEST != "" {
-		fault_test()
-		kernel.println("the fault test didn't fault")
-	} else {
-		alarm_test()
-		interrupt_mask_test()
-		alarm_replace_test()
-		thread_test()
-		priority_test()
-		blocking_test()
-		sleep_test()
-		idle_test() // ends the run
-	}
-	hal.halt(0)
+    when FAULT_TEST != "" {
+        fault_test()
+        kernel.println("the fault test didn't fault")
+    } else {
+        alarm_test()
+        interrupt_mask_test()
+        alarm_replace_test()
+        thread_test()
+        priority_test()
+        blocking_test()
+        sleep_test()
+        idle_test() // ends the run
+    }
+    hal.halt(0)
 }

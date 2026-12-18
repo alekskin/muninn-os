@@ -17,54 +17,54 @@ import "../kernel"
 //   m a      main and a are equal, but main was interrupted, not yielding: it
 //            keeps its place in front of a until it yields itself
 priority_test :: proc() {
-	kernel.thread_create(&boss, "boss", PRIORITY_BOSS, boss_stack[:], run_boss)
-	log_step('m')
-	kernel.yield()
+    kernel.thread_create(&boss, "boss", PRIORITY_BOSS, boss_stack[:], run_boss)
+    log_step('m')
+    kernel.yield()
 
-	result := string(steps[:step_count])
-	kernel.print("priorities: ")
-	kernel.println(result)
-	assert(result == "Bchcdcdma", "threads ran in the wrong order")
+    result := string(steps[:step_count])
+    kernel.print("priorities: ")
+    kernel.println(result)
+    assert(result == "Bchcdcdma", "threads ran in the wrong order")
 }
 
 @(private = "file")
 run_boss :: proc() {
-	kernel.thread_create(&a, "a", PRIORITY_A, a_stack[:], run_a)
-	kernel.thread_create(&c, "c", PRIORITY_C, c_stack[:], run_c)
-	kernel.thread_create(&d, "d", PRIORITY_D, d_stack[:], run_d)
-	log_step('B')
+    kernel.thread_create(&a, "a", PRIORITY_A, a_stack[:], run_a)
+    kernel.thread_create(&c, "c", PRIORITY_C, c_stack[:], run_c)
+    kernel.thread_create(&d, "d", PRIORITY_D, d_stack[:], run_d)
+    log_step('B')
 }
 
 @(private = "file")
 run_a :: proc() {
-	log_step('a')
+    log_step('a')
 }
 
 @(private = "file")
 run_c :: proc() {
-	log_step('c')
-	kernel.thread_create(&h, "h", PRIORITY_H, h_stack[:], run_h)
-	log_step('c')
-	kernel.yield()
-	log_step('c')
+    log_step('c')
+    kernel.thread_create(&h, "h", PRIORITY_H, h_stack[:], run_h)
+    log_step('c')
+    kernel.yield()
+    log_step('c')
 }
 
 @(private = "file")
 run_d :: proc() {
-	log_step('d')
-	kernel.yield()
-	log_step('d')
+    log_step('d')
+    kernel.yield()
+    log_step('d')
 }
 
 @(private = "file")
 run_h :: proc() {
-	log_step('h')
+    log_step('h')
 }
 
 @(private = "file")
 log_step :: proc(letter: u8) {
-	steps[step_count] = letter
-	step_count += 1
+    steps[step_count] = letter
+    step_count += 1
 }
 
 @(private = "file") steps:      [16]u8

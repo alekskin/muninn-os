@@ -13,48 +13,48 @@ WAKE_UPS :: 5000
 // wakes it WAKE_UPS times, at uneven moments, so also while main or the waiter
 // is busy changing the queues: no wake-up may get lost.
 blocking_test :: proc() {
-	kernel.thread_create(&waiter, "waiter", kernel.PRIORITY_MAIN + 1, waiter_stack[:], run_waiter)
-	assert(waiter.state == .Blocked, "the waiter didn't block")
-	for _ in 0 ..< 100 {
-		kernel.yield()
-	}
-	assert(rounds == 0, "a blocked thread ran")
+    kernel.thread_create(&waiter, "waiter", kernel.PRIORITY_MAIN + 1, waiter_stack[:], run_waiter)
+    assert(waiter.state == .Blocked, "the waiter didn't block")
+    for _ in 0 ..< 100 {
+        kernel.yield()
+    }
+    assert(rounds == 0, "a blocked thread ran")
 
-	start := hal.clock_us()
-	hal.set_alarm(1, on_wake)
-	for waiter.state != .Finished && hal.clock_us() - start < 1_000_000 {
-		kernel.yield()
-	}
+    start := hal.clock_us()
+    hal.set_alarm(1, on_wake)
+    for waiter.state != .Finished && hal.clock_us() - start < 1_000_000 {
+        kernel.yield()
+    }
 
-	kernel.print("blocking: woken ")
-	kernel.print_uint(intrinsics.volatile_load(&wakes))
-	kernel.print(", ran ")
-	kernel.print_uint(rounds)
-	kernel.println()
-	assert(waiter.state == .Finished, "the waiter didn't get all its wake-ups")
-	assert(rounds == intrinsics.volatile_load(&wakes), "a wake-up got lost")
+    kernel.print("blocking: woken ")
+    kernel.print_uint(intrinsics.volatile_load(&wakes))
+    kernel.print(", ran ")
+    kernel.print_uint(rounds)
+    kernel.println()
+    assert(waiter.state == .Finished, "the waiter didn't get all its wake-ups")
+    assert(rounds == intrinsics.volatile_load(&wakes), "a wake-up got lost")
 }
 
 @(private = "file")
 run_waiter :: proc() {
-	for rounds < WAKE_UPS {
-		for i in 0 ..< rounds % 101 { // so that alarms hit every part of block
-			intrinsics.volatile_store(&spin, i)
-		}
-		kernel.block(&queue)
-		rounds += 1
-	}
+    for rounds < WAKE_UPS {
+        for i in 0 ..< rounds % 101 { // so that alarms hit every part of block
+            intrinsics.volatile_store(&spin, i)
+        }
+        kernel.block(&queue)
+        rounds += 1
+    }
 }
 
 @(private = "file")
 on_wake :: proc "contextless" () {
-	if kernel.wake_one(&queue) {
-		wakes += 1
-	}
-	if wakes < WAKE_UPS {
-		calls += 1
-		hal.set_alarm(1 + calls % 7, on_wake)
-	}
+    if kernel.wake_one(&queue) {
+        wakes += 1
+    }
+    if wakes < WAKE_UPS {
+        calls += 1
+        hal.set_alarm(1 + calls % 7, on_wake)
+    }
 }
 
 @(private = "file") waiter:       kernel.Thread

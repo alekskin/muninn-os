@@ -33,42 +33,42 @@ package hal
 @(private) PWRCON1_TIMER :: 1 << 5
 
 init_timers :: proc "contextless" () {
-	write32(PWRCON1, read32(PWRCON1) &~ PWRCON1_TIMER)
+    write32(PWRCON1, read32(PWRCON1) &~ PWRCON1_TIMER)
 
-	write32(TIMER_E + TIMER_CMD, 0)
-	write32(TIMER_E + TIMER_CON, CON_SOURCE_DIV1 | CON_ECLK)
-	write32(TIMER_E + TIMER_PRE, PRE_1MHZ)
-	write32(TIMER_E + TIMER_DATA0, 0xFFFF_FFFF) // count the full 32 bits
-	write32(TIMER_E + TIMER_CMD, CMD_CLEAR | CMD_START)
+    write32(TIMER_E + TIMER_CMD, 0)
+    write32(TIMER_E + TIMER_CON, CON_SOURCE_DIV1 | CON_ECLK)
+    write32(TIMER_E + TIMER_PRE, PRE_1MHZ)
+    write32(TIMER_E + TIMER_DATA0, 0xFFFF_FFFF) // count the full 32 bits
+    write32(TIMER_E + TIMER_CMD, CMD_CLEAR | CMD_START)
 
-	write32(TIMER_F + TIMER_CMD, 0)
-	write32(TIMER_F + TIMER_CON, CON_INT0_ENABLE | CON_SOURCE_DIV1 | CON_ECLK)
-	write32(TIMER_F + TIMER_PRE, PRE_1MHZ)
-	enable_interrupt(INTERRUPT_TIMER32, timer32_interrupt)
+    write32(TIMER_F + TIMER_CMD, 0)
+    write32(TIMER_F + TIMER_CON, CON_INT0_ENABLE | CON_SOURCE_DIV1 | CON_ECLK)
+    write32(TIMER_F + TIMER_PRE, PRE_1MHZ)
+    enable_interrupt(INTERRUPT_TIMER32, timer32_interrupt)
 }
 
 // Microseconds since init_timers. Wraps after about 71 minutes.
 clock_us :: proc "contextless" () -> u32 {
-	return read32(TIMER_E + TIMER_CNT)
+    return read32(TIMER_E + TIMER_CNT)
 }
 
 // Call handler once, delay_us microseconds from now (at least 1), from the
 // IRQ. Replaces an alarm that hasn't fired yet.
 set_alarm :: proc "contextless" (delay_us: u32, handler: Interrupt_Handler) {
-	write32(TIMER_F + TIMER_CMD, 0)
-	write32(TSTAT, TSTAT_F) // the old alarm may have just run out: forget it
-	alarm_handler = handler
-	write32(TIMER_F + TIMER_DATA0, delay_us)
-	write32(TIMER_F + TIMER_CMD, CMD_CLEAR | CMD_START)
+    write32(TIMER_F + TIMER_CMD, 0)
+    write32(TSTAT, TSTAT_F) // the old alarm may have just run out: forget it
+    alarm_handler = handler
+    write32(TIMER_F + TIMER_DATA0, delay_us)
+    write32(TIMER_F + TIMER_CMD, CMD_CLEAR | CMD_START)
 }
 
 @(private) alarm_handler: Interrupt_Handler
 
 @(private)
 timer32_interrupt :: proc "contextless" () {
-	if read32(TSTAT) & TSTAT_F != 0 {
-		write32(TIMER_F + TIMER_CMD, 0) // one alarm only: stop before it repeats
-		write32(TSTAT, TSTAT_F)         // then acknowledge: the timer drops the line
-		alarm_handler()
-	}
+    if read32(TSTAT) & TSTAT_F != 0 {
+        write32(TIMER_F + TIMER_CMD, 0) // one alarm only: stop before it repeats
+        write32(TSTAT, TSTAT_F)         // then acknowledge: the timer drops the line
+        alarm_handler()
+    }
 }
