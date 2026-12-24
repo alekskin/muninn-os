@@ -27,8 +27,9 @@
   are currently only supported on ..."; the older string-based `asm` syntax is gone. So every
   instruction Odin can't express goes in a `.S` file, as a small procedure Odin calls.
 - Assembly (`.S`, assembled with `arm-none-eabi-gcc -c`) only for: exception vectors, IRQ/abort
-  entry stubs, the context switch, CP15 (MMU/cache) maintenance, and the clock switch that must
-  run from IRAM.
+  entry stubs, the context switch, CP15 (MMU/cache) maintenance, the clock switch that must
+  run from IRAM, and tests that need exact register contents. The build assembles every `.S` of
+  the CPU, platform and program folders.
 - Debugging: the system `gdb` supports ARM (`gdb build/kernel.elf -ex 'target remote :1234'`).
 - The real build is `./build.sh` (outputs in `build/`); it documents every flag. Extra arguments
   go to the Odin compiler. `./build.sh --device` builds without semihosting and also writes
@@ -55,6 +56,8 @@
     - Priorities: threads created in mixed order must run by priority, and in line within a level.
     - Blocking: a blocked thread gets no turns, and none of 5000 wake-ups from interrupts, at uneven
       moments, gets lost.
+    - Preemption: an interrupt wakes a more important thread 2000 times while main never yields;
+      it must run at once (within 50 µs), and main's registers and flags must survive every time.
     - Sleep: the CPU sleeps until a 20 ms alarm and wakes up exactly once.
     - Idle: main ends, so only the idle thread is left; an alarm must still be handled.
   - Every `FAULT_TEST`, one run each, checking that the right report appears.

@@ -56,9 +56,14 @@ kernel_exception :: proc "c" (kind: cpu.Exception, frame: ^cpu.Exception_Frame) 
     hal.reboot()
 }
 
-// vectors.S calls this name too. Probes never enable interrupts.
+// vectors.S calls these names too. Probes never enable interrupts.
 @(export)
-kernel_irq :: proc "c" () {
+kernel_irq :: proc "c" () -> bool {
+    hal.reboot()
+}
+
+@(export)
+kernel_preempt :: proc "c" () {
     hal.reboot()
 }
 

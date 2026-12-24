@@ -71,13 +71,14 @@ odin build "$PACKAGE" "${ODIN_TARGET[@]}" \
     -o:size -debug \
     -out:"$BUILD/${NAME}_odin.o" "$@"
 
-# 2. Assembly: every .S file of the chosen CPU and platform becomes build/<name>.o.
+# 2. Assembly: every .S file of the chosen CPU, platform and program becomes
+#    build/<name>.o.
 ASM_OBJS=()
 while IFS= read -r src; do
     obj="$BUILD/$(basename "${src%.S}").o"
     arm-none-eabi-gcc -c "${GCC_TARGET[@]}" -g "$src" -o "$obj"
     ASM_OBJS+=("$obj")
-done < <(find "arch/$ARCH" "platform/$PLATFORM" -name '*.S' | sort)
+done < <(find "arch/$ARCH" "platform/$PLATFORM" "$PACKAGE" -name '*.S' | sort -u)
 
 # 3. Link, with the platform's memory layout. libgcc supplies the helpers the
 #    compiler calls for things the CPU can't do in one instruction (division,

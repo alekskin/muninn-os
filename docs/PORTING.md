@@ -15,8 +15,10 @@ things) and `cpu` (CPU things); `hal` uses `cpu`; neither ever imports the kerne
 The kernel is a library. The programs built on it are `main/` (the OS itself) and `tests/`.
 
 The only calls upwards are from assembly, by symbol name: `kmain` (after startup), which the
-program exports, and two procedures the kernel exports, `kernel_irq()` (on IRQ; returns to the
-interrupted code) and `kernel_exception(kind, frame)` (on any other exception).
+program exports, and three procedures the kernel exports: `kernel_irq() -> bool` (on IRQ; true
+means "switch threads before returning"), `kernel_preempt()` (then called on the interrupted
+thread's stack; returns when that thread runs again) and `kernel_exception(kind, frame)` (on any
+other exception).
 
 ## `platform:hal`
 | Procedure | Does |
@@ -36,7 +38,7 @@ Also provided by the platform folder:
 - `mkimg1/` (S5L8702): host tool wrapping `kernel.bin` into the image format the boot loader expects.
 - `probe/` (S5L8702): device probes, a separate tiny program built instead of the kernel
   (`./build.sh --probe <question>`, see `TOOLCHAIN.md`). It doesn't use the kernel, so it exports
-  `kmain`, `kernel_irq` and `kernel_exception` itself.
+  `kmain`, `kernel_irq`, `kernel_preempt` and `kernel_exception` itself.
 - `kernel.ld`: the memory layout. Must define:
   - `__readonly_end`: end of code and constants, 4 KB-aligned;
   - `__stack_bottom` and `__stack_top`: the boot stack, which becomes the thread "main"'s. Place it

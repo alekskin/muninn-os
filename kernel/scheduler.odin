@@ -32,8 +32,9 @@ block :: proc(q: ^Thread_Queue) {
     run_next()
 }
 
-// Makes the first thread waiting in q ready; false if there is none. It only
-// gets in line: it runs at the next switch. Interrupt handlers may call this.
+// Makes the first thread waiting in q ready; false if there is none. Interrupt
+// handlers may call this: if the woken thread is more important, it runs as
+// soon as the handler returns. Called by a thread, it only gets in line.
 wake_one :: proc "contextless" (q: ^Thread_Queue) -> bool {
     state := cpu.disable_interrupts()
     defer cpu.restore_interrupts(state)
@@ -95,7 +96,7 @@ run_idle :: proc() {
 }
 
 @(private = "file") ready:        [PRIORITY_LEVELS]Thread_Queue
-@(private = "file") ready_levels: u32 // one bit per priority: set if its queue isn't empty
+@(private) ready_levels: u32 // one bit per priority: set if its queue isn't empty
 
 // Threads in line, linked through their records. A thread is in at most one
 // queue at a time: ready, or waiting for something.
