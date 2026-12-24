@@ -17,6 +17,7 @@ kmain :: proc "c" () -> ! {
         fault_test()
         kernel.println("the fault test didn't fault")
     } else {
+        clock_test()
         alarm_test()
         interrupt_mask_test()
         alarm_replace_test()

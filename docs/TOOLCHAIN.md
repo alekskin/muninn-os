@@ -46,6 +46,7 @@
   - The kernel's own tests, a separate program (`tests/`, built with `./build.sh --tests`, run alone
     with `./run.sh --tests`). Each one asserts its result, so a
     failure ends the run with exit code 1; a full pass ends with `all tests passed`.
+    - Clock: the 64-bit clock never goes backwards and keeps pace with the hardware counter.
     - Alarm: 1 ms alarms for one second of clock time. `-define:ALARM_TEST_SECONDS=<n>` makes it
       longer, e.g. 10 for a device run (`./build.sh --tests --device` writes `build/tests.img1`) that
       should reboot after about 10 seconds.
