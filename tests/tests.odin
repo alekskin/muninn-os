@@ -24,6 +24,8 @@ kmain :: proc "c" () -> ! {
         thread_test()
         priority_test()
         timer_test()
+        timeout_test()
+        timeout_queue_test()
         blocking_test()
         preemption_test()
         wait_for_interrupt_test()

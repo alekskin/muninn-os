@@ -41,7 +41,7 @@ run_waiter :: proc() {
         for i in 0 ..< rounds % 101 { // so that alarms hit every part of block
             intrinsics.volatile_store(&spin, i)
         }
-        kernel.block(&queue)
+        kernel.block(&queue, kernel.FOREVER)
         rounds += 1
     }
 }

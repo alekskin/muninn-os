@@ -6,14 +6,16 @@ import "arch:cpu"
 // The record and the stack are provided by the code that creates the thread.
 // They must outlive the thread: global variables, never locals.
 Thread :: struct {
-    name:     string,
-    entry:    proc(),
-    state:    Thread_State,
-    priority: int,
-    sp:       uintptr, // saved stack pointer, while the thread isn't running
-    guard:    [^]u32,  // the guard words at the bottom of its stack
-    next:     ^Thread, // the thread behind this one in its queue
-    timer:    Timer,   // for sleep
+    name:       string,
+    entry:      proc(),
+    state:      Thread_State,
+    priority:   int,
+    sp:         uintptr,       // saved stack pointer, while the thread isn't running
+    guard:      [^]u32,        // the guard words at the bottom of its stack
+    next:       ^Thread,       // the thread behind this one in its queue
+    timer:      Timer,         // for sleep, and for waiting with a timeout
+    waiting_in: ^Thread_Queue, // the wait queue it's blocked in, if any
+    timed_out:  bool,          // its last wait ended by timeout
 }
 
 // Enough for a thread that does little, and for the report if it panics.

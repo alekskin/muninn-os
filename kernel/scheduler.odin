@@ -2,6 +2,7 @@
 package kernel
 
 import "base:intrinsics"
+import "base:runtime"
 
 import "arch:cpu"
 
@@ -20,17 +21,24 @@ yield :: proc() {
     run_next()
 }
 
-// The current thread waits in q, using no CPU, until it's woken. Not for
-// threads to use directly: semaphores, mutexes etc. are built on it.
+// The current thread waits in q, using no CPU, until it's woken or timeout_us
+// runs out (FOREVER: no limit). Returns true if woken, false on timeout. Not
+// for threads to use directly: semaphores, mutexes etc. are built on it.
 // To check a condition first, mask interrupts around both the check and this
 // call, or a wake-up in between is missed.
-block :: proc(q: ^Thread_Queue) {
+block :: proc(q: ^Thread_Queue, timeout_us: u64) -> bool {
     state := cpu.disable_interrupts()
     defer cpu.restore_interrupts(state)
     current.state = .Blocked
+    current.waiting_in = q
+    current.timed_out = false
     add_last(q, current)
+    if timeout_us != FOREVER do timer_start(&current.timer, timeout_us, end_wait)
     run_next()
+    return !current.timed_out
 }
+
+FOREVER :: max(u64)
 
 // Makes the first thread waiting in q ready; false if there is none. Interrupt
 // handlers may call this: if the woken thread is more important, it runs as
@@ -38,9 +46,22 @@ block :: proc(q: ^Thread_Queue) {
 wake_one :: proc "contextless" (q: ^Thread_Queue) -> bool {
     state := cpu.disable_interrupts()
     defer cpu.restore_interrupts(state)
-    found := q.first != nil
-    if found do make_ready(take_first(q))
-    return found
+    if q.first == nil do return false
+    t := take_first(q)
+    t.waiting_in = nil
+    timer_stop(&t.timer)
+    make_ready(t)
+    return true
+}
+
+// The timer of a thread waiting with a timeout ran out: it leaves the queue.
+@(private = "file")
+end_wait :: proc "contextless" (timer: ^Timer) {
+    t := runtime.container_of(timer, Thread, "timer")
+    remove(t.waiting_in, t)
+    t.waiting_in = nil
+    t.timed_out = true
+    make_ready(t)
 }
 
 @(private) current: ^Thread
@@ -122,6 +143,20 @@ add_first :: proc "contextless" (q: ^Thread_Queue, t: ^Thread) {
         q.last = t
     }
     q.first = t
+}
+
+// t must be in q.
+@(private)
+remove :: proc "contextless" (q: ^Thread_Queue, t: ^Thread) {
+    if q.first == t {
+        take_first(q)
+        return
+    }
+    before := q.first
+    for before.next != t do before = before.next
+    before.next = t.next
+    if q.last == t do q.last = before
+    t.next = nil
 }
 
 // The queue must not be empty.

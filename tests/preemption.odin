@@ -39,7 +39,7 @@ foreign _ {
 @(private = "file")
 run_urgent :: proc() {
     for runs < PREEMPTIONS {
-        kernel.block(&queue)
+        kernel.block(&queue, kernel.FOREVER)
         longest_wait = max(longest_wait, hal.clock_us() - woken_at)
         runs += 1
     }

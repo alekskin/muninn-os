@@ -56,6 +56,9 @@
     - Threads: two threads count to 1000, yielding after each step, and must take turns.
     - Priorities: threads created in mixed order must run by priority, and in line within a level.
     - Timers: timers started in mixed order fire by deadline; a stopped timer never fires.
+    - Timeout: a wait nobody ends times out on time, and the thread leaves the queue.
+    - Timeouts in a queue: of five waiting threads, three time out (from the middle, the end and
+      the start of the queue) and two are woken; a woken thread's timeout never fires.
     - Blocking: a blocked thread gets no turns, and none of 5000 wake-ups from interrupts, at uneven
       moments, gets lost.
     - Preemption: an interrupt wakes a more important thread 2000 times while main never yields;
