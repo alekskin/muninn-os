@@ -15,7 +15,7 @@ MAX_LATENCY_US :: 50
 // every register as it was.
 preemption_test :: proc() {
     kernel.thread_create(&urgent, "urgent", kernel.PRIORITY_MAIN + 1, urgent_stack[:], run_urgent)
-    hal.set_alarm(1, on_alarm)
+    kernel.timer_start(&timer, 1, on_alarm)
     changed := test_registers_survive(&done)
 
     kernel.print("preemption: ")
@@ -47,18 +47,19 @@ run_urgent :: proc() {
 }
 
 @(private = "file")
-on_alarm :: proc "contextless" () {
+on_alarm :: proc "contextless" (t: ^kernel.Timer) {
     woken_at = hal.clock_us()
     kernel.wake_one(&queue)
     if runs < PREEMPTIONS {
         calls += 1
-        hal.set_alarm(1 + calls % 7, on_alarm)
+        kernel.timer_start(t, u64(1 + calls % 7), on_alarm)
     }
 }
 
 @(private = "file") urgent:       kernel.Thread
 @(private = "file") urgent_stack: [2048]u8
 @(private = "file") queue:        kernel.Thread_Queue
+@(private = "file") timer:        kernel.Timer
 @(private = "file") runs:         u32 // how often urgent ran after being woken
 @(private = "file") done:         u32 // set when urgent has run PREEMPTIONS times
 @(private = "file") calls:        u32

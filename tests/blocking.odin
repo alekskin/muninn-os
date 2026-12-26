@@ -21,7 +21,7 @@ blocking_test :: proc() {
     assert(rounds == 0, "a blocked thread ran")
 
     start := hal.clock_us()
-    hal.set_alarm(1, on_wake)
+    kernel.timer_start(&timer, 1, on_wake)
     for waiter.state != .Finished && hal.clock_us() - start < 1_000_000 {
         kernel.yield()
     }
@@ -47,19 +47,20 @@ run_waiter :: proc() {
 }
 
 @(private = "file")
-on_wake :: proc "contextless" () {
+on_wake :: proc "contextless" (t: ^kernel.Timer) {
     if kernel.wake_one(&queue) {
         wakes += 1
     }
     if wakes < WAKE_UPS {
         calls += 1
-        hal.set_alarm(1 + calls % 7, on_wake)
+        kernel.timer_start(t, u64(1 + calls % 7), on_wake)
     }
 }
 
 @(private = "file") waiter:       kernel.Thread
 @(private = "file") waiter_stack: [2048]u8
 @(private = "file") queue:        kernel.Thread_Queue
+@(private = "file") timer:        kernel.Timer
 @(private = "file") rounds:       u32 // how often the waiter came back from block
 @(private = "file") wakes, calls: u32
 @(private = "file") spin:         u32

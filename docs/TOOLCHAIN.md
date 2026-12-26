@@ -55,12 +55,14 @@
       one; only the new one may fire.
     - Threads: two threads count to 1000, yielding after each step, and must take turns.
     - Priorities: threads created in mixed order must run by priority, and in line within a level.
+    - Timers: timers started in mixed order fire by deadline; a stopped timer never fires.
     - Blocking: a blocked thread gets no turns, and none of 5000 wake-ups from interrupts, at uneven
       moments, gets lost.
     - Preemption: an interrupt wakes a more important thread 2000 times while main never yields;
       it must run at once (within 50 µs), and main's registers and flags must survive every time.
-    - Sleep: the CPU sleeps until a 20 ms alarm and wakes up exactly once.
-    - Idle: main ends, so only the idle thread is left; an alarm must still be handled.
+    - Wait for interrupt: the CPU sleeps until a 20 ms timer and wakes up exactly once.
+    - Sleep: main sleeps 20 ms (the idle thread runs meanwhile) and wakes on time.
+    - Idle: main ends, so only the idle thread is left; a timer must still fire.
   - Every `FAULT_TEST`, one run each, checking that the right report appears.
   - The OS itself (`main/`), also as the device build (which has no output: only that it ends with a chip reset), and that all device
     probes build.

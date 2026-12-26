@@ -31,7 +31,7 @@ other exception).
 | `handle_interrupts()` | Run the handlers of all active lines (called by `kernel_irq`) |
 | `init_timers()` | Start the microsecond clock and prepare the alarm |
 | `clock_us() -> u32` | Microseconds since `init_timers` (wraps after about 71 minutes) |
-| `set_alarm(delay_us, handler)` | Call `handler` once, `delay_us` microseconds from now, from the IRQ |
+| `set_alarm(delay_us, handler)` | Call `handler` once, `delay_us` microseconds from now, from the IRQ. Must fire even for 1 µs. The kernel's timers share it; nothing else should use it |
 | `init_memory()` | Set up the memory map and turn on the MMU, caches and exception vectors. Called first in `kernel.start` |
 
 Also provided by the platform folder:

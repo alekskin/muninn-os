@@ -16,6 +16,7 @@ start :: proc "contextless" () -> runtime.Context {
     init_threads()
     hal.init_interrupts()
     hal.init_timers()
+    init_timer_queue()
     cpu.enable_interrupts()
     return context
 }

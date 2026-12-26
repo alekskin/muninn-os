@@ -61,8 +61,11 @@ Thread states: **running** (has the CPU), **ready** (wants the CPU, waiting for 
   reprogrammed only when that earliest moment changes: a new earliest deadline, the first entry
   firing, or the first entry cancelled (a timeout whose event came first). Between those moments
   the CPU isn't interrupted at all, which is what saves battery when idle.
-- **Edge case:** when the alarm is set, the deadline may already have passed. It must be handled
-  right away, never programmed as a negative or tiny wait.
+- **Edge case:** when the alarm is set, the deadline may already have passed. It's then set as
+  the smallest delay, 1 µs, never as a negative one, so its callback still runs in the timer
+  interrupt like every other. That relies on the platform's alarm counting each delay from zero,
+  so even a tiny one fires. An alarm that compares a running counter against a target value
+  could miss a target that has already gone by, and would need that case handled differently.
 
 ## 4. Interrupts
 - **Minimal handlers:** acknowledge the device (an unacknowledged interrupt fires again at once:
@@ -100,7 +103,10 @@ Thread states: **running** (has the CPU), **ready** (wants the CPU, waiting for 
     A thread's record and stack belong to the code that creates it (globals passed to
     `thread_create`); the kernel links every thread into its own list. The boot flow becomes
     the thread "main", on the boot stack.
-  - Pools: objects created and destroyed at run time (messages, timers). A pool is an array of
+    Timer records belong to their user the same way: a global, or a field inside another
+    record (each thread has one built in, for `sleep`). Starting a timer can't fail, and a pool
+    of timers could still be built on top if something ever needs many short-lived ones.
+  - Pools: objects created and destroyed at run time (messages). A pool is an array of
     equal slots: constant-time allocation, no fragmentation, a fixed maximum count.
   - A general heap is avoided in the kernel: free memory fragments over days of uptime, allocation
     time is unpredictable, and every kernel path would need an out-of-memory branch.

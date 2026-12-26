@@ -13,6 +13,7 @@ Thread :: struct {
     sp:       uintptr, // saved stack pointer, while the thread isn't running
     guard:    [^]u32,  // the guard words at the bottom of its stack
     next:     ^Thread, // the thread behind this one in its queue
+    timer:    Timer,   // for sleep
 }
 
 // Enough for a thread that does little, and for the report if it panics.
@@ -22,7 +23,7 @@ Thread_State :: enum {
     Unused,  // not created yet: what a global record starts as
     Ready,   // waiting for its turn
     Running,
-    Blocked, // waiting in some queue to be woken
+    Blocked, // waiting to be woken: in a wait queue, or asleep
     Finished,
 }
 
