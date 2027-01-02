@@ -62,6 +62,12 @@
     - Timeout: a wait nobody ends times out on time, and the thread leaves the queue.
     - Timeouts in a queue: of five waiting threads, three time out (from the middle, the end and
       the start of the queue) and two are woken; a woken thread's timeout never fires.
+    - Semaphore count: units are acquired until none is left, then an acquire times out; a unit
+      released while nobody waits is kept.
+    - Semaphore order: four threads wait; each release wakes the most important (equal ones in
+      order of arrival), and it runs before the releasing thread goes on.
+    - Semaphore signals: an interrupt releases 2000 units at uneven moments; a thread acquires
+      every one, exactly once.
     - Blocking: a blocked thread gets no turns, and none of 5000 wake-ups from interrupts, at uneven
       moments, gets lost.
     - Preemption: an interrupt wakes a more important thread 2000 times while main never yields;

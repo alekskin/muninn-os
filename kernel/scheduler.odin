@@ -28,12 +28,13 @@ yield :: proc() {
 // To check a condition first, mask interrupts around both the check and this
 // call, or a wake-up in between is missed.
 block :: proc(q: ^Thread_Queue, timeout_us: u64) -> bool {
+    assert(!in_interrupt, "an interrupt handler can't wait")
     state := cpu.disable_interrupts()
     defer cpu.restore_interrupts(state)
     current.state = .Blocked
     current.waiting_in = q
     current.timed_out = false
-    add_last(q, current)
+    add_by_priority(q, current)
     if timeout_us != FOREVER do timer_start(&current.timer, timeout_us, end_wait)
     run_next()
     return !current.timed_out
@@ -41,9 +42,9 @@ block :: proc(q: ^Thread_Queue, timeout_us: u64) -> bool {
 
 FOREVER :: max(u64)
 
-// Makes the first thread waiting in q ready; false if there is none. Interrupt
-// handlers may call this: if the woken thread is more important, it runs as
-// soon as the handler returns. Called by a thread, it only gets in line.
+// Makes the most important thread waiting in q ready; false if there is none.
+// If it's more important than the caller, it runs at once: right away when a
+// thread calls this, as soon as the handler returns when an interrupt does.
 wake_one :: proc "contextless" (q: ^Thread_Queue) -> bool {
     state := cpu.disable_interrupts()
     defer cpu.restore_interrupts(state)
@@ -52,6 +53,10 @@ wake_one :: proc "contextless" (q: ^Thread_Queue) -> bool {
     t.waiting_in = nil
     timer_stop(&t.timer)
     make_ready(t)
+    if !in_interrupt {
+        context = kernel_context()
+        preempt()
+    }
     return true
 }
 
@@ -161,7 +166,8 @@ end_slice :: proc "contextless" (t: ^Timer) {
 @(private) ready_levels: u32 // one bit per priority: set if its queue isn't empty
 
 // Threads in line, linked through their records. A thread is in at most one
-// queue at a time: ready, or waiting for something.
+// queue at a time: ready (in order of arrival), or waiting for something (by
+// priority, then in order of arrival).
 Thread_Queue :: struct {
     first, last: ^Thread,
 }
@@ -184,6 +190,20 @@ add_first :: proc "contextless" (q: ^Thread_Queue, t: ^Thread) {
         q.last = t
     }
     q.first = t
+}
+
+// Into a wait queue: behind every thread of the same or a higher priority.
+@(private = "file")
+add_by_priority :: proc "contextless" (q: ^Thread_Queue, t: ^Thread) {
+    if q.first == nil || q.first.priority < t.priority {
+        add_first(q, t)
+        return
+    }
+    before := q.first
+    for before.next != nil && before.next.priority >= t.priority do before = before.next
+    t.next = before.next
+    before.next = t
+    if t.next == nil do q.last = t
 }
 
 // t must be in q.
