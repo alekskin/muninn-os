@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
-export MUNINN_TIMEOUT=${MUNINN_TIMEOUT:-30} # seconds per run; a busy machine needs more than run.sh's 10
+export MUNINN_TIMEOUT=${MUNINN_TIMEOUT:-30} # seconds per run
 FAILED=0
 
 # report NAME OK OUTPUT: one summary line; the output only if it failed.

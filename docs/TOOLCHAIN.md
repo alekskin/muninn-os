@@ -53,8 +53,11 @@
     - Interrupt masking: a masked section inside another one must not unmask interrupts early.
     - Alarm replacement: an alarm that ran out while interrupts were masked is replaced by a 20 ms
       one; only the new one may fire.
-    - Threads: two threads count to 1000, yielding after each step, and must take turns.
-    - Priorities: threads created in mixed order must run by priority, and in line within a level.
+    - Time slices: two busy threads of equal priority share the CPU for 500 ms. They must take
+      turns every slice and get the same time: also while a more important thread keeps
+      interrupting them, and when the second one joins later.
+    - Priorities: threads created in mixed order must run by priority, and in line within a level;
+      a preempted thread keeps its place at the front of its level.
     - Timers: timers started in mixed order fire by deadline; a stopped timer never fires.
     - Timeout: a wait nobody ends times out on time, and the thread leaves the queue.
     - Timeouts in a queue: of five waiting threads, three time out (from the middle, the end and

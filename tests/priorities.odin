@@ -13,18 +13,18 @@ import "../kernel"
 //   B        boss creates a, c and d, but is more important: it ends first
 //   c h c    c (created before d) creates the more important h, which runs at
 //            once; then c goes on, not d, which is next in line
-//   d c d    c yields to d, and d to c: equal priority
-//   m a      main and a are equal, but main was interrupted, not yielding: it
-//            keeps its place in front of a until it yields itself
+//   d        then d
+//   m a      main and a are equal, but main was interrupted, not waiting: it
+//            keeps its place in front of a until it sleeps
 priority_test :: proc() {
     kernel.thread_create(&boss, "boss", PRIORITY_BOSS, boss_stack[:], run_boss)
     log_step('m')
-    kernel.yield()
+    kernel.sleep(1000)
 
     result := string(steps[:step_count])
     kernel.print("priorities: ")
     kernel.println(result)
-    assert(result == "Bchcdcdma", "threads ran in the wrong order")
+    assert(result == "Bchcdma", "threads ran in the wrong order")
 }
 
 @(private = "file")
@@ -45,14 +45,10 @@ run_c :: proc() {
     log_step('c')
     kernel.thread_create(&h, "h", PRIORITY_H, h_stack[:], run_h)
     log_step('c')
-    kernel.yield()
-    log_step('c')
 }
 
 @(private = "file")
 run_d :: proc() {
-    log_step('d')
-    kernel.yield()
     log_step('d')
 }
 

@@ -9,21 +9,19 @@ import "platform:hal"
 WAKE_UPS :: 5000
 
 // The waiter is more important than main, so it runs whenever it's ready and
-// main yields. It must get no turn while it's blocked. Then an alarm handler
+// main sleeps. It must get no turn while it's blocked. Then an alarm handler
 // wakes it WAKE_UPS times, at uneven moments, so also while main or the waiter
 // is busy changing the queues: no wake-up may get lost.
 blocking_test :: proc() {
     kernel.thread_create(&waiter, "waiter", kernel.PRIORITY_MAIN + 1, waiter_stack[:], run_waiter)
     assert(waiter.state == .Blocked, "the waiter didn't block")
-    for _ in 0 ..< 100 {
-        kernel.yield()
-    }
+    kernel.sleep(1000)
     assert(rounds == 0, "a blocked thread ran")
 
     start := hal.clock_us()
     kernel.timer_start(&timer, 1, on_wake)
     for waiter.state != .Finished && hal.clock_us() - start < 1_000_000 {
-        kernel.yield()
+        kernel.sleep(1000)
     }
 
     kernel.print("blocking: woken ")

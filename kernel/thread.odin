@@ -16,6 +16,7 @@ Thread :: struct {
     timer:      Timer,         // for sleep, and for waiting with a timeout
     waiting_in: ^Thread_Queue, // the wait queue it's blocked in, if any
     timed_out:  bool,          // its last wait ended by timeout
+    slice_left: u64,           // what's left of its time slice, in µs
 }
 
 // Enough for a thread that does little, and for the report if it panics.
@@ -32,7 +33,7 @@ Thread_State :: enum {
 // The code running now (the boot flow) becomes the thread "main", on the
 // boot stack. Also creates the idle thread.
 init_threads :: proc() {
-    main_thread = {name = "main", state = .Running, priority = PRIORITY_MAIN}
+    main_thread = {name = "main", state = .Running, priority = PRIORITY_MAIN, slice_left = SLICE_US}
     main_thread.guard = place_guard(uintptr(&__stack_bottom))
     current = &main_thread
 

@@ -26,7 +26,7 @@ if [ -f local.env ]; then
     source local.env
 fi
 EMU=${MUNINN_EMU:-qemu-system-arm}
-TIMEOUT=${MUNINN_TIMEOUT:-10} # seconds; a hung kernel must not hang the terminal
+TIMEOUT=${MUNINN_TIMEOUT:-30} # seconds; a hung kernel must not hang the terminal
 MAX_OUTPUT=1M                 # cap the output: a print loop must not fill the disk
 
 SEMIHOSTING=on

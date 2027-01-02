@@ -12,8 +12,9 @@ PRIORITY_LEVELS :: 32 // one bit each in ready_levels
 PRIORITY_IDLE   :: 0  // the idle thread only
 PRIORITY_MAIN   :: 16 // the thread "main": room for others above and below
 
-// Lets the other ready threads of the same priority run first. Returns when
-// this thread's turn comes again, or at once if there are none.
+// The current thread goes to the back of its level: the end of its time
+// slice. Returns when its turn comes again, or at once if it's alone there.
+@(private)
 yield :: proc() {
     state := cpu.disable_interrupts()
     defer cpu.restore_interrupts(state)
@@ -79,11 +80,18 @@ preempt :: proc() {
     run_next()
 }
 
+// To the back of its level, with a fresh time slice for its next turn.
 @(private)
 make_ready :: proc "contextless" (t: ^Thread) {
+    // NOTE: does nothing today. Only yield passes the current thread, and only
+    // when its slice has run out, so the slice timer has already fired. Needed
+    // if yield is ever called in the middle of a slice; otherwise remove it.
+    if t == current do timer_stop(&slice_timer) // its turn is over: nothing to keep
     t.state = .Ready
+    t.slice_left = SLICE_US
     add_last(&ready[t.priority], t)
     ready_levels |= 1 << u32(t.priority)
+    if t != current && t.priority == current.priority do start_slice()
 }
 
 // Switches to the first thread of the highest non-empty level. The current
@@ -93,6 +101,7 @@ make_ready :: proc "contextless" (t: ^Thread) {
 @(private)
 run_next :: proc() {
     check_guard(current)
+    stop_slice()
     assert(ready_levels != 0, "no thread left to run, not even idle")
     level := 31 - intrinsics.count_leading_zeros(ready_levels)
     next := take_first(&ready[level])
@@ -103,6 +112,7 @@ run_next :: proc() {
     previous := current
     next.state = .Running
     current = next
+    start_slice()
     if next != previous {
         cpu.switch_context(&previous.sp, next.sp)
     }
@@ -114,6 +124,37 @@ run_idle :: proc() {
     for {
         cpu.wait_for_interrupt()
     }
+}
+
+// Time slices: while other threads wait at the running thread's level, the
+// slice timer counts down what's left of its slice. When it runs out, the
+// thread goes to the back of its level. Time taken by more important threads
+// doesn't count: a preempted thread gets the rest of its slice later.
+SLICE_US :: 10_000
+
+@(private = "file") slice_timer:   Timer
+@(private = "file") slice_started: u64  // when the slice timer was last started
+@(private)          slice_over:    bool // set by the slice timer, for kernel_irq
+
+// Starts the slice timer, if another thread waits at the current one's level.
+@(private = "file")
+start_slice :: proc "contextless" () {
+    if ready[current.priority].first == nil || slice_timer.pending do return
+    slice_started = now_us()
+    timer_start(&slice_timer, current.slice_left, end_slice)
+}
+
+// Stops the slice timer; the current thread keeps what's left of its slice.
+@(private = "file")
+stop_slice :: proc "contextless" () {
+    if !timer_stop(&slice_timer) do return
+    used := now_us() - slice_started
+    current.slice_left -= min(used, current.slice_left)
+}
+
+@(private = "file")
+end_slice :: proc "contextless" (t: ^Timer) {
+    slice_over = true
 }
 
 @(private = "file") ready:        [PRIORITY_LEVELS]Thread_Queue

@@ -4,12 +4,13 @@ package kernel
 import "platform:hal"
 
 // Called by the CPU's IRQ entry, with IRQs masked. Returns true if a handler
-// made a thread more important than the current one ready: the IRQ entry then
-// calls kernel_preempt instead of returning to the interrupted code.
+// made a thread more important than the current one ready, or ended the
+// current one's time slice: the IRQ entry then calls kernel_preempt instead of
+// returning to the interrupted code.
 @(export)
 kernel_irq :: proc "c" () -> bool {
     hal.handle_interrupts()
-    return ready_levels >> u32(current.priority + 1) != 0
+    return slice_over || ready_levels >> u32(current.priority + 1) != 0
 }
 
 // Called by the IRQ entry after kernel_irq returned true, on the interrupted
@@ -17,5 +18,10 @@ kernel_irq :: proc "c" () -> bool {
 @(export)
 kernel_preempt :: proc "c" () {
     context = kernel_context()
-    preempt()
+    if slice_over {
+        slice_over = false
+        yield()
+    } else {
+        preempt()
+    }
 }
